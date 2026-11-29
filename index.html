@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="assets/css/layout.css" />
   <link rel="stylesheet" href="assets/css/components.css" />
 </head>
-<body>
+<body data-side="news">
   <div class="app" id="app">
     <!-- ===== Top bar ===== -->
     <header class="topbar">
@@ -83,7 +83,12 @@
 
       <aside class="sidebar">
         <section class="panel view" data-view="signal" id="signalPanel" aria-label="สรุปสัญญาณ"></section>
-        <section class="panel view panel-news" data-view="news" id="newsPanel" aria-label="ข่าว ForexFactory"></section>
+        <div class="side-tabs" role="tablist">
+          <button class="active" data-side="news">ปฏิทินข่าว FF</button>
+          <button data-side="world">ข่าวโลก (แปลไทย)</button>
+        </div>
+        <section class="panel view panel-news side-news" data-view="news" id="newsPanel" aria-label="ข่าว ForexFactory"></section>
+        <section class="panel view panel-news side-world" data-view="world" id="worldPanel" aria-label="ข่าวเศรษฐกิจโลก"></section>
       </aside>
     </main>
 
@@ -96,7 +101,10 @@
         <svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"/></svg><span>สัญญาณ</span>
       </button>
       <button data-tab="news">
-        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M9 3v4M15 3v4"/></svg><span>ข่าว</span>
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M9 3v4M15 3v4"/></svg><span>ปฏิทิน</span>
+      </button>
+      <button data-tab="world">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5z"/></svg><span>ข่าวโลก</span>
       </button>
       <button data-tab="settings">
         <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>ตั้งค่า</span>

@@ -1,4 +1,6 @@
-# Deploy แอปขึ้น GitHub Pages + ดึงข่าว ForexFactory ล่าสุดทุก 30 นาที
+# Deploy แอปขึ้น GitHub Pages
+# - ทุกครั้งที่ push
+# - ทุก 30 นาที: ดึงปฏิทิน ForexFactory + รวบรวมข่าวเศรษฐกิจโลก (แปลไทย) แล้ว commit เก็บเป็นไฟล์รายวัน
 name: Deploy to GitHub Pages
 
 on:
@@ -9,13 +11,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -31,7 +33,23 @@ jobs:
           node-version: 20
 
       - name: Fetch ForexFactory calendar
-        run: node scripts/fetch-news.mjs
+        run: node scripts/calendar/fetch-ff.mjs
+
+      - name: Collect world economic news (Thai)
+        run: node scripts/world-news/index.mjs
+
+      - name: Commit news history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/world-news
+          if git diff --cached --quiet; then
+            echo "no news changes"
+          else
+            git commit -m "data: world news $(TZ=Asia/Bangkok date +'%Y-%m-%d %H:%M')"
+            git pull --rebase -X theirs origin main || true
+            git push || echo "push failed (will retry next run)"
+          fi
 
       - name: Prepare site
         run: |
@@ -40,8 +58,6 @@ jobs:
           touch _site/.nojekyll
 
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:

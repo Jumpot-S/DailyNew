@@ -3,7 +3,7 @@ import { VERDICT_TEXT } from '../analysis/signal.js';
 import { fmtPrice, escapeHtml } from '../core/format.js';
 import { SYMBOLS, TIMEFRAMES } from '../core/config.js';
 
-export function renderSignal(el, { signal, settings, news, smc }) {
+export function renderSignal(el, { signal, settings, news, smc, onTogglePlan }) {
   if (!signal) {
     el.innerHTML = '<div class="empty">กำลังคำนวณสัญญาณ…</div>';
     return;
@@ -28,7 +28,9 @@ export function renderSignal(el, { signal, settings, news, smc }) {
     .join('');
 
   const plan = signal.plan
-    ? `<div class="plan">
+    ? `<div class="plan-head"><span>แผนเทรด (ATR + Order Block)</span>
+        <label class="switch sm"><input type="checkbox" id="togglePlan" ${settings.plan.showLines ? 'checked' : ''}/> เส้น TP/SL บนกราฟ</label></div>
+      <div class="plan">
         <div><span>${signal.plan.dir > 0 ? 'Buy' : 'Sell'} @</span><b>${fmtPrice(signal.plan.entry, d)}</b></div>
         <div><span>SL</span><b class="down">${fmtPrice(signal.plan.sl, d)}</b></div>
         <div><span>TP1 1:1.5</span><b class="up">${fmtPrice(signal.plan.tp1, d)}</b></div>
@@ -50,5 +52,6 @@ export function renderSignal(el, { signal, settings, news, smc }) {
     ${news?.warning ? `<div class="alert">⚠ ${escapeHtml(news.warning)}</div>` : ''}
     ${plan}
     <ul class="parts">${parts}</ul>
-    <p class="disclaimer">สัญญาณคำนวณอัตโนมัติจาก indicator และข่าว ใช้ประกอบการตัดสินใจเท่านั้น ไม่ใช่คำแนะนำการลงทุน ควรบริหารความเสี่ยงทุกครั้ง</p>`;
+    <p class="disclaimer" data-x>สัญญาณคำนวณอัตโนมัติจาก indicator และข่าว ใช้ประกอบการตัดสินใจเท่านั้น ไม่ใช่คำแนะนำการลงทุน ควรบริหารความเสี่ยงทุกครั้ง</p>`;
+  el.querySelector('#togglePlan')?.addEventListener('change', (e) => onTogglePlan?.(e.target.checked));
 }

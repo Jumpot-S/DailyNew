@@ -1,5 +1,5 @@
 // บันทึก/โหลดค่าตั้งค่าจาก localStorage (ห่อ try/catch เผื่อโหมดส่วนตัว)
-import { DEFAULT_SETTINGS } from './config.js';
+import { DEFAULT_SETTINGS, SETTINGS_SCHEMA } from './config.js';
 
 const KEY = 'goldchart.settings.v1';
 
@@ -11,6 +11,8 @@ function deepMerge(base, extra) {
     return base.map((item, i) => (extra[i] === undefined ? clone(item) : deepMerge(item, extra[i])));
   }
   if (base && typeof base === 'object') {
+    // object ว่าง (เช่น priceOffset) → ใช้ค่าที่บันทึกไว้ทั้งก้อน
+    if (!Object.keys(base).length) return extra && typeof extra === 'object' ? { ...extra } : {};
     const out = {};
     for (const k of Object.keys(base)) {
       out[k] = extra && k in extra ? deepMerge(base[k], extra[k]) : clone(base[k]);
@@ -24,7 +26,13 @@ export function loadSettings() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return clone(DEFAULT_SETTINGS);
-    return deepMerge(DEFAULT_SETTINGS, JSON.parse(raw));
+    const saved = JSON.parse(raw);
+    // ย้ายค่าจากเวอร์ชันเก่า: ค่าเริ่มต้นเดิม PAXG → เปลี่ยนเป็น XAU/USD Perp ที่ใกล้ spot กว่า
+    if ((saved.schema || 1) < SETTINGS_SCHEMA) {
+      if (saved.symbol === 'PAXGUSDT') saved.symbol = DEFAULT_SETTINGS.symbol;
+      saved.schema = SETTINGS_SCHEMA;
+    }
+    return deepMerge(DEFAULT_SETTINGS, saved);
   } catch {
     return clone(DEFAULT_SETTINGS);
   }

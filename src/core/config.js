@@ -1,19 +1,23 @@
 // ค่าตั้งต้นทั้งหมดของแอป (ผู้ใช้แก้ได้ในหน้าตั้งค่า แล้วบันทึกลง localStorage)
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
+export const SETTINGS_SCHEMA = 2;
 
 // แหล่งราคา: Binance (ฟรี ไม่ต้องใช้ key รองรับ CORS)
-// PAXG = โทเคนทองคำ 1 ออนซ์ ราคาวิ่งตาม XAU/USD (ต่างจาก spot เล็กน้อย)
+// XAUUSDT = สัญญา Perpetual ทองคำของ Binance Futures อ้างอิงราคา spot XAU/USD (ใกล้ TradingView ที่สุด)
+// PAXG / XAUT = โทเคนทองคำ ซื้อขายในตลาดคริปโต มักมีส่วนต่าง (premium) จาก spot หลายดอลลาร์
 export const SYMBOLS = [
-  { id: 'PAXGUSDT', label: 'XAU/USD (PAXG)', market: 'spot', group: 'ทองคำ' },
-  { id: 'XAUTUSDT', label: 'XAU/USD (XAUT)', market: 'spot', group: 'ทองคำ' },
-  { id: 'XAUUSDT', label: 'XAU/USDT Perp', market: 'futures', group: 'ทองคำ' },
+  { id: 'XAUUSDT', label: 'XAU/USD (ทองคำ)', market: 'futures', group: 'ทองคำ' },
+  { id: 'PAXGUSDT', label: 'PAXG (โทเคนทอง)', market: 'spot', group: 'ทองคำ' },
+  { id: 'XAUTUSDT', label: 'XAUT (โทเคนทอง)', market: 'spot', group: 'ทองคำ' },
+  { id: 'XAGUSDT', label: 'XAG/USD (Silver Perp)', market: 'futures', group: 'โลหะ' },
   { id: 'BTCUSDT', label: 'BTC/USDT', market: 'spot', group: 'อื่นๆ' },
   { id: 'ETHUSDT', label: 'ETH/USDT', market: 'spot', group: 'อื่นๆ' },
 ];
 
 export const TIMEFRAMES = [
   { id: '1m', label: '1m' },
+  { id: '3m', label: '3m' },
   { id: '5m', label: '5m' },
   { id: '15m', label: '15m' },
   { id: '30m', label: '30m' },
@@ -31,7 +35,8 @@ export const MA_TYPES = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  symbol: 'PAXGUSDT',
+  schema: SETTINGS_SCHEMA,
+  symbol: 'XAUUSDT',
   timeframe: '1h',
   candles: 1000,
   ma: [
@@ -42,9 +47,9 @@ export const DEFAULT_SETTINGS = {
     { enabled: true, type: 'SMA', period: 200, color: '#f5f5f4', width: 2 },
     { enabled: true, type: 'SMMA', period: 13, color: '#4ade80', width: 1 },
   ],
-  macd: { enabled: true, fast: 12, slow: 26, signal: 9 },
-  rsi: { enabled: true, period: 14, overbought: 70, oversold: 30 },
-  stoch: { enabled: true, k: 14, kSmooth: 3, d: 3, overbought: 80, oversold: 20 },
+  macd: { enabled: true, fast: 12, slow: 26, signal: 9, levels: { show: true, values: '0', color: '#8b93a7', style: 'dashed' } },
+  rsi: { enabled: true, period: 14, overbought: 70, oversold: 30, levels: { show: true, values: '70,50,30', color: '#8b93a7', style: 'dashed' } },
+  stoch: { enabled: true, k: 14, kSmooth: 3, d: 3, overbought: 80, oversold: 20, levels: { show: true, values: '80,20', color: '#8b93a7', style: 'dashed' } },
   smc: {
     enabled: true,
     swingLength: 5,
@@ -55,6 +60,10 @@ export const DEFAULT_SETTINGS = {
     premiumDiscount: true,
     maxZones: 4,
   },
+  // เส้น Entry / TP / SL ที่ระบบแนะนำ
+  plan: { showLines: true, showEntry: true, showTP: true, showSL: true },
+  // ปรับราคาให้ตรงกับโบรกของคุณ (+/- ดอลลาร์) แยกตามสินทรัพย์
+  priceOffset: {},
   news: {
     enabled: true,
     currencies: ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CHF', 'AUD', 'CAD', 'NZD'],
@@ -74,6 +83,18 @@ export const NEWS_SOURCES = {
     (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
   ],
 };
+
+// ข่าวเศรษฐกิจโลก (แปลไทย) — GitHub Actions รวบรวมทุก 30 นาที แยกไฟล์รายวัน
+export const WORLD_NEWS = {
+  index: './data/world-news/index.json',
+  day: (date) => `./data/world-news/${date}.json`,
+};
+
+export const LINE_STYLES = [
+  { id: 'solid', label: 'เส้นทึบ' },
+  { id: 'dashed', label: 'เส้นประ' },
+  { id: 'dotted', label: 'จุด' },
+];
 
 export const BINANCE = {
   spot: {

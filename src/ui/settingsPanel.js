@@ -1,10 +1,19 @@
 // หน้าต่างตั้งค่า Indicator / SMC / ข่าว
-import { MA_TYPES } from '../core/config.js';
+import { MA_TYPES, LINE_STYLES, SYMBOLS } from '../core/config.js';
 import { resetSettings } from '../core/storage.js';
 
 const sw = (path, label, checked) => `<label class="switch"><input type="checkbox" data-path="${path}" ${checked ? 'checked' : ''}/> ${label}</label>`;
 const num = (path, label, value, min = 1, max = 500, step = 1) =>
   `<label class="field">${label}<input type="number" data-path="${path}" value="${value}" min="${min}" max="${max}" step="${step}"/></label>`;
+
+// แถวตั้งค่าเส้น Levels: เปิด/ปิด · ค่าระดับ (คั่นด้วย ,) · สี · รูปแบบเส้น
+const levelsRow = (key, lv) => `
+  <div class="levels-row">
+    ${sw(`${key}.levels.show`, 'เส้น Levels', lv.show)}
+    <label class="field lv-values">ระดับ (คั่นด้วย ,)<input type="text" class="input" data-path="${key}.levels.values" value="${lv.values}" inputmode="decimal" placeholder="เช่น 70,50,30"/></label>
+    <label class="field">สี<input type="color" data-path="${key}.levels.color" value="${lv.color}"/></label>
+    <label class="field">รูปแบบ<select class="input" data-path="${key}.levels.style">${LINE_STYLES.map((x) => `<option value="${x.id}" ${x.id === lv.style ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
+  </div>`;
 
 function setPath(obj, path, value) {
   const keys = path.split('.');
@@ -47,6 +56,7 @@ export function openSettings(settings, onSave) {
             ${num('macd.slow', 'Slow EMA', s.macd.slow)}
             ${num('macd.signal', 'Signal', s.macd.signal)}
           </div>
+          ${levelsRow('macd', s.macd.levels)}
         </div>
 
         <div class="fieldset">
@@ -56,6 +66,7 @@ export function openSettings(settings, onSave) {
             ${num('rsi.overbought', 'Overbought', s.rsi.overbought, 50, 100)}
             ${num('rsi.oversold', 'Oversold', s.rsi.oversold, 0, 50)}
           </div>
+          ${levelsRow('rsi', s.rsi.levels)}
         </div>
 
         <div class="fieldset">
@@ -67,6 +78,26 @@ export function openSettings(settings, onSave) {
             ${num('stoch.overbought', 'Overbought', s.stoch.overbought, 50, 100)}
             ${num('stoch.oversold', 'Oversold', s.stoch.oversold, 0, 50)}
           </div>
+          ${levelsRow('stoch', s.stoch.levels)}
+        </div>
+
+        <div class="fieldset">
+          <h3>เส้น Entry / TP / SL บนกราฟ ${sw('plan.showLines', '', s.plan.showLines)}</h3>
+          <div class="toggles">
+            ${sw('plan.showEntry', 'Entry', s.plan.showEntry)}
+            ${sw('plan.showTP', 'TP1 / TP2', s.plan.showTP)}
+            ${sw('plan.showSL', 'SL', s.plan.showSL)}
+          </div>
+        </div>
+
+        <div class="fieldset">
+          <h3>ปรับราคาให้ตรงโบรก</h3>
+          <div class="grid-fields">
+            <label class="field">${SYMBOLS.find((x) => x.id === s.symbol)?.label || s.symbol} บวก/ลบ ($)
+              <input type="number" step="0.01" min="-100000" id="priceOffset" value="${s.priceOffset[s.symbol] || 0}"/>
+            </label>
+          </div>
+          <p class="hint">ถ้าราคาต่างจากโบรก/TradingView ให้ใส่ส่วนต่าง เช่น โบรก 2650.40 แอป 2648.10 → ใส่ 2.30</p>
         </div>
 
         <div class="fieldset">
@@ -114,6 +145,8 @@ export function openSettings(settings, onSave) {
       else v = inp.value;
       setPath(s, inp.dataset.path, v);
     });
+    const off = Number(form.querySelector('#priceOffset').value) || 0;
+    s.priceOffset = { ...s.priceOffset, [s.symbol]: off };
     s.news.currencies = [...form.querySelectorAll('[data-ccy]')].filter((i) => i.checked).map((i) => i.dataset.ccy);
     dlg.close();
     onSave(s);

@@ -1,5 +1,5 @@
 // Service Worker: แคชไฟล์แอปเพื่อเปิดได้เร็ว/ออฟไลน์ (ราคาและข่าวยังต้องใช้เน็ต)
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const SHELL_CACHE = `goldchart-shell-${VERSION}`;
 const RUNTIME_CACHE = `goldchart-runtime-${VERSION}`;
 
@@ -39,6 +39,8 @@ const SHELL = [
   './src/ui/settingsPanel.js',
   './src/ui/pwa.js',
   './src/ui/mobileNav.js',
+  './src/ui/worldPanel.js',
+  './src/data/worldNews.js',
   './src/vendor/lightweight-charts/lightweight-charts.standalone.production.mjs',
 ];
 
@@ -93,21 +95,18 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // ไฟล์แอป → stale-while-revalidate
+  // ไฟล์แอป → network-first (ได้เวอร์ชันใหม่ทันที) ถ้าออฟไลน์ใช้แคช
   if (url.origin === location.origin) {
     e.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((hit) => {
-        const net = fetch(req)
-          .then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
-            }
-            return res;
-          })
-          .catch(() => hit || caches.match('./index.html'));
-        return hit || net;
-      }),
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html'))),
     );
   }
 });

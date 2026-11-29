@@ -1,10 +1,10 @@
 // ดึงปฏิทินข่าว ForexFactory มาเก็บเป็นไฟล์ JSON ใน data/news/
-// รันโดย GitHub Actions ทุก 30 นาที (หรือรันเอง: node scripts/fetch-news.mjs)
+// รันโดย GitHub Actions ทุก 30 นาที (หรือรันเอง: node scripts/calendar/fetch-ff.mjs)
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SOURCES = [
   { file: 'ff_calendar_thisweek.json', url: 'https://nfs.faireconomy.media/ff_calendar_thisweek.json' },
 ];

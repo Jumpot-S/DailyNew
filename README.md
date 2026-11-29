@@ -5,12 +5,13 @@
 ## ฟีเจอร์
 | หมวด | รายละเอียด |
 |---|---|
-| กราฟ | แท่งเทียนเรียลไทม์ (Binance PAXG/XAUT ≈ XAU/USD) · TF 1m–1W · ซูม/เลื่อนซิงค์ทุกช่อง |
+| กราฟ | แท่งเทียนเรียลไทม์ XAU/USD (Binance Gold Perpetual อ้างอิง spot) · TF 1m, 3m, 5m … 1W · ปรับราคาให้ตรงโบรกได้ |
 | SMC | BOS / CHoCH · Order Block · Fair Value Gap · Liquidity (EQH/EQL) · Premium / Discount |
 | MA 6 เส้น | เลือกชนิดได้ทุกเส้น: SMA / EMA / Smooth (SMMA) / WMA · ปรับคาบ สี ความหนา |
-| Oscillator | MACD · RSI · Stochastic (ปรับค่าได้) |
+| Oscillator | MACD · RSI · Stochastic — ปรับค่า + เส้น Levels (ค่า/สี/รูปแบบ/เปิดปิด) |
+| ข่าวโลก | ข่าวเศรษฐกิจโลก (ทองคำ น้ำมัน สงคราม ดอกเบี้ย ดอลลาร์ การค้า จีน) **แปลไทย** แยกอ่านรายวัน เก็บย้อนหลัง 30 วัน พร้อมประเมินว่าหนุน/กดดันทอง |
 | ข่าว | ปฏิทิน ForexFactory + วิเคราะห์ว่าแต่ละข่าว **หนุน BUY หรือ SELL ทอง** พร้อมฉากทัศน์ “ถ้า Actual สูง/ต่ำกว่า Forecast” และเตือนก่อนข่าวแรง |
-| สัญญาณ | รวมคะแนนทุกปัจจัย → BUY แรง / BUY / รอ / SELL / SELL แรง พร้อม Entry · SL · TP (ATR + Order Block) |
+| สัญญาณ | รวมคะแนนทุกปัจจัย → BUY แรง / BUY / รอ / SELL / SELL แรง พร้อม Entry · SL · TP (ATR + Order Block) เปิด/ปิดเส้นบนกราฟได้ |
 
 ## เปิดใช้งาน
 - ออนไลน์: `https://jumpot-s.github.io/DailyNew/` (หลังเปิด GitHub Pages ตามด้านล่าง)
@@ -38,15 +39,19 @@ python3 -m http.server 8080   # แล้วเปิด http://localhost:8080
 ├── src/
 │   ├── app.js               ตัวเชื่อมหลัก (ข้อมูล → คำนวณ → แสดงผล)
 │   ├── core/                config · storage · format · events
-│   ├── data/                binance.js (ราคา REST+WebSocket) · news.js (ForexFactory)
+│   ├── data/                binance.js (ราคา) · news.js (ForexFactory) · worldNews.js (ข่าวโลก)
 │   ├── indicators/          movingAverages.js · oscillators.js (MACD/RSI/Stoch/ATR)
 │   ├── smc/                 swings · structure (BOS/CHoCH/OB) · fvg · liquidity
 │   ├── analysis/            newsImpact.js (ข่าว→BUY/SELL) · signal.js (รวมคะแนน)
 │   ├── chart/               chartManager · smcOverlay (วาดโซน) · theme
-│   ├── ui/                  toolbar · signalPanel · newsPanel · settingsPanel · pwa · mobileNav
+│   ├── ui/                  toolbar · signalPanel · newsPanel · worldPanel · settingsPanel · pwa · mobileNav
 │   └── vendor/              lightweight-charts 4.2.0 (Apache-2.0)
-├── data/news/               snapshot ข่าวที่ GitHub Actions ดึงมา
-├── scripts/fetch-news.mjs   สคริปต์ดึงข่าว
+├── data/
+│   ├── news/                snapshot ปฏิทิน ForexFactory
+│   └── world-news/          ข่าวโลกแปลไทย ไฟล์ละ 1 วัน (YYYY-MM-DD.json) + index.json
+├── scripts/
+│   ├── calendar/            fetch-ff.mjs — ดึงปฏิทิน ForexFactory
+│   └── world-news/          sources · rss · classify · translate · index — รวบรวม+แปลข่าวโลก
 ├── docs/                    เอกสารหลักการวิเคราะห์
 └── .github/workflows/       deploy.yml
 ```
@@ -54,5 +59,11 @@ python3 -m http.server 8080   # แล้วเปิด http://localhost:8080
 ## แหล่งข้อมูล
 - ราคา: Binance public API (PAXGUSDT / XAUTUSDT — โทเคนทองคำ 1 oz ราคาใกล้เคียง spot XAU/USD ต่างกันเล็กน้อย)
 - ข่าว: ForexFactory calendar feed (`nfs.faireconomy.media`)
+- ข่าวโลก: Google News, CNBC, BBC, FXStreet (RSS) แปลด้วย Google Translate อัตโนมัติ
+
+### ทำไมราคาไม่เท่ากับ TradingView
+XAUUSD บน TradingView มาจากโบรก/ผู้ให้ราคาแต่ละเจ้า (OANDA, FOREX.com ฯลฯ) ซึ่งต่างกันเองได้ $0.5–3
+แอปนี้ใช้สัญญา Gold Perpetual ของ Binance ที่อ้างอิง spot XAU/USD จึงใกล้เคียงมาก แต่อาจต่างเล็กน้อยจากค่า funding/สเปรด
+(PAXG/XAUT เป็นโทเคนในตลาดคริปโต มักแพงกว่า spot หลายดอลลาร์) — ใส่ส่วนต่างได้ที่ ตั้งค่า → ปรับราคาให้ตรงโบรก
 
 > ⚠️ สัญญาณทั้งหมดคำนวณอัตโนมัติเพื่อประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน

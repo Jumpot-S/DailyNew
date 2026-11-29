@@ -7,7 +7,7 @@ const last = (arr, back = 0) => {
   return v === undefined ? null : v;
 };
 
-export function buildSignal({ bars, ind, smc, settings, news }) {
+export function buildSignal({ bars, ind, smc, settings, news, world }) {
   const close = bars[bars.length - 1].close;
   const parts = [];
   const add = (key, label, score, weight, detail) => {
@@ -103,6 +103,11 @@ export function buildSignal({ bars, ind, smc, settings, news }) {
   // ---- ข่าว ----
   if (settings.news.enabled && news && news.analyzed.length) {
     add('news', 'ข่าว ForexFactory', news.bias, 2, news.bias > 0.1 ? 'ข่าวโดยรวมกดดัน USD → หนุนทอง' : news.bias < -0.1 ? 'ข่าวโดยรวมหนุน USD → กดดันทอง' : 'ข่าวโดยรวมเป็นกลาง');
+  }
+
+  // ---- ข่าวเศรษฐกิจโลกวันนี้ (สงคราม น้ำมัน ดอกเบี้ย ฯลฯ) ----
+  if (world && world.total >= 3) {
+    add('world', 'ข่าวเศรษฐกิจโลก', world.lean, 1, `วันนี้ ${world.total} ข่าว: หนุนทอง ${world.buy} · กดดัน ${world.sell}`);
   }
 
   const wSum = parts.reduce((s, p) => s + p.weight, 0);

@@ -4,6 +4,36 @@ import { baseChartOptions, palette } from './theme.js';
 import { SmcOverlay } from './smcOverlay.js';
 import { fmtPrice } from '../core/format.js';
 
+const STYLE = { solid: LineStyle.Solid, dashed: LineStyle.Dashed, dotted: LineStyle.Dotted };
+
+export function parseLevels(str) {
+  return String(str ?? '')
+    .split(/[,\s]+/)
+    .map(Number)
+    .filter((v, i, a) => v !== null && Number.isFinite(v) && a.indexOf(v) === i)
+    .slice(0, 10);
+}
+
+function setLevels(series, store, cfg) {
+  store.forEach((l) => series.removePriceLine(l));
+  store.length = 0;
+  if (!cfg?.show) return;
+  for (const v of parseLevels(cfg.values)) {
+    store.push(
+      series.createPriceLine({
+        price: v,
+        color: cfg.color || '#8b93a7',
+        lineWidth: 1,
+        lineStyle: STYLE[cfg.style] ?? LineStyle.Dashed,
+        axisLabelVisible: true,
+        axisLabelColor: 'rgba(42,47,59,0.9)',
+        axisLabelTextColor: cfg.color || '#8b93a7',
+        title: '',
+      }),
+    );
+  }
+}
+
 const pt = (bars, values, i) => (values && values[i] !== null && values[i] !== undefined ? { time: bars[i].time, value: values[i] } : { time: bars[i].time });
 
 export class ChartManager {
@@ -140,16 +170,11 @@ export class ChartManager {
       this.maSeries[i].applyOptions({ color: m.color, lineWidth: m.width || 1, visible: !!m.enabled, title: '' });
     });
 
-    // เส้นระดับ RSI / Stochastic
-    const setLevels = (series, store, levels) => {
-      store.forEach((l) => series.removePriceLine(l));
-      store.length = 0;
-      for (const v of levels) {
-        store.push(series.createPriceLine({ price: v, color: 'rgba(139,147,167,0.45)', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false }));
-      }
-    };
-    setLevels(this.rsiLine, this.rsiLevels, [settings.rsi.overbought, 50, settings.rsi.oversold]);
-    setLevels(this.stochK, this.stochLevels, [settings.stoch.overbought, settings.stoch.oversold]);
+    // เส้น Levels ของ MACD / RSI / Stochastic (ตั้งค่าได้)
+    this.macdLevels = this.macdLevels || [];
+    setLevels(this.macdLine, this.macdLevels, settings.macd.levels);
+    setLevels(this.rsiLine, this.rsiLevels, settings.rsi.levels);
+    setLevels(this.stochK, this.stochLevels, settings.stoch.levels);
   }
 
   setData({ bars, ind, smc, settings }, { fit = false } = {}) {
@@ -207,15 +232,19 @@ export class ChartManager {
     this.renderLegend(i);
   }
 
-  setPlan(plan) {
+  setPlan(plan, opts = {}) {
     this.planLines.forEach((l) => this.candles.removePriceLine(l));
     this.planLines = [];
-    if (!plan) return;
+    if (!plan || !opts.showLines) return;
+    const d = plan.entry < 10 ? 4 : 2;
     const add = (price, color, title, style = LineStyle.Dotted) =>
       this.planLines.push(this.candles.createPriceLine({ price, color, title, lineWidth: 1, lineStyle: style, axisLabelVisible: true }));
-    add(plan.sl, '#ef4444', 'SL');
-    add(plan.tp1, '#22c55e', 'TP1');
-    add(plan.tp2, '#22c55e', 'TP2');
+    if (opts.showEntry) add(plan.entry, '#e8b84a', plan.dir > 0 ? 'BUY' : 'SELL', LineStyle.Dashed);
+    if (opts.showSL) add(plan.sl, '#ef4444', `SL ${(Math.abs(plan.entry - plan.sl)).toFixed(d)}`);
+    if (opts.showTP) {
+      add(plan.tp1, '#22c55e', 'TP1');
+      add(plan.tp2, '#22c55e', 'TP2');
+    }
   }
 
   goToLatest() {

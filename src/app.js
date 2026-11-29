@@ -3,6 +3,7 @@ import { loadSettings, saveSettings } from './core/storage.js';
 import { fmtNum } from './core/format.js';
 import { fetchKlines, streamKlines } from './data/binance.js';
 import { loadNews } from './data/news.js';
+import { loadWorldIndex, loadWorldDay, digest } from './data/worldNews.js';
 import { computeIndicators } from './indicators/index.js';
 import { analyzeSMC } from './smc/index.js';
 import { summarizeNews } from './analysis/newsImpact.js';
@@ -11,6 +12,7 @@ import { ChartManager } from './chart/chartManager.js';
 import { initToolbar, updateTicker, resetTicker, setStatus } from './ui/toolbar.js';
 import { renderSignal } from './ui/signalPanel.js';
 import { renderNews } from './ui/newsPanel.js';
+import { renderWorld } from './ui/worldPanel.js';
 import { openSettings } from './ui/settingsPanel.js';
 import { initPWA } from './ui/pwa.js';
 import { initMobileNav } from './ui/mobileNav.js';
@@ -24,12 +26,13 @@ const state = {
   newsSummary: null,
   newsError: '',
   signal: null,
+  world: { index: null, day: null, today: null, selected: null, loading: false, error: '' },
   stopStream: null,
   loadToken: 0,
 };
 
 const $ = (id) => document.getElementById(id);
-const panels = { signal: $('signalPanel'), news: $('newsPanel') };
+const panels = { signal: $('signalPanel'), news: $('newsPanel'), world: $('worldPanel') };
 
 const chart = new ChartManager({
   main: $('paneMain'),
@@ -61,13 +64,24 @@ function recomputeSignal() {
     smc: state.smc,
     settings: state.settings,
     news: state.settings.news.enabled ? state.newsSummary : null,
+    world: state.world.today ? digest(state.world.today) : null,
   });
 }
 
 // ---------------- แสดงผล ----------------
 function renderSide() {
-  renderSignal(panels.signal, { signal: state.signal, settings: state.settings, news: state.newsSummary, smc: state.smc });
-  chart.setPlan(state.signal?.plan || null);
+  renderSignal(panels.signal, {
+    signal: state.signal,
+    settings: state.settings,
+    news: state.newsSummary,
+    smc: state.smc,
+    onTogglePlan: (on) => {
+      state.settings.plan.showLines = on;
+      saveSettings(state.settings);
+      chart.setPlan(state.signal?.plan || null, state.settings.plan);
+    },
+  });
+  chart.setPlan(state.signal?.plan || null, state.settings.plan);
   renderSubLabels();
   renderSmcBadge();
 }
@@ -103,16 +117,23 @@ function renderSmcBadge() {
   el.innerHTML = t + ev + pd;
 }
 
-function showChartError(msg) {
+function showChartError(msg, alt) {
   const el = $('chartError');
   if (!msg) {
     el.classList.add('hidden');
     return;
   }
-  el.innerHTML = `<div>${msg}</div><div><button class="btn btn-primary" id="btnRetry">ลองใหม่</button></div>`;
+  el.innerHTML = `<div>${msg}</div><div style="display:flex;gap:8px;justify-content:center">
+    <button class="btn btn-primary" id="btnRetry">ลองใหม่</button>
+    ${alt ? `<button class="btn" id="btnAlt">ใช้ ${alt.label} แทน</button>` : ''}</div>`;
   el.classList.remove('hidden');
   $('btnRetry').onclick = () => loadMarket(true);
+  if (alt) $('btnAlt').onclick = () => applySettings({ ...state.settings, symbol: alt.id });
 }
+
+// ส่วนต่างราคาที่ผู้ใช้ตั้งเพื่อให้ตรงกับโบรก
+const offsetOf = () => Number(state.settings.priceOffset?.[state.settings.symbol]) || 0;
+const shiftBar = (b, off) => (off ? { ...b, open: b.open + off, high: b.high + off, low: b.low + off, close: b.close + off } : b);
 
 // ---------------- ข้อมูลราคา ----------------
 async function loadMarket(fit = true) {
@@ -124,7 +145,8 @@ async function loadMarket(fit = true) {
   showChartError('');
   const { symbol, timeframe, candles } = state.settings;
   try {
-    const bars = await fetchKlines(symbol, timeframe, candles);
+    const off = offsetOf();
+    const bars = (await fetchKlines(symbol, timeframe, candles)).map((b) => shiftBar(b, off));
     if (token !== state.loadToken) return;
     state.bars = bars;
     recomputeAll();
@@ -135,18 +157,21 @@ async function loadMarket(fit = true) {
   } catch (e) {
     if (token !== state.loadToken) return;
     setStatus('error', 'โหลดราคาไม่ได้');
-    showChartError(`${e.message}<br/><small>ตรวจสอบอินเทอร์เน็ต หรือลองเปลี่ยนสินทรัพย์</small>`);
+    const alt = symbol !== 'PAXGUSDT' && symbol.startsWith('XAU') ? { id: 'PAXGUSDT', label: 'PAXG' } : null;
+    showChartError(`${e.message}<br/><small>ตรวจสอบอินเทอร์เน็ต หรือลองเปลี่ยนสินทรัพย์</small>`, alt);
   }
 }
 
 let renderTimer = null;
 function startStream(token) {
   const { symbol, timeframe, candles } = state.settings;
+  const off = offsetOf();
   state.stopStream = streamKlines(
     symbol,
     timeframe,
-    ({ bar, closed }) => {
+    ({ bar: raw, closed }) => {
       if (token !== state.loadToken) return;
+      const bar = shiftBar(raw, off);
       const bars = state.bars;
       const last = bars[bars.length - 1];
       let structural = closed;
@@ -199,9 +224,62 @@ async function refreshNews() {
   renderSide();
 }
 
+// ---------------- ข่าวเศรษฐกิจโลก ----------------
+function renderWorldPanel() {
+  const w = state.world;
+  renderWorld(panels.world, {
+    index: w.index,
+    day: w.day,
+    selected: w.selected,
+    loading: w.loading,
+    error: w.error,
+    onSelectDay: selectWorldDay,
+    onRerender: renderWorldPanel,
+  });
+}
+
+async function selectWorldDay(date, force = false) {
+  const w = state.world;
+  w.selected = date;
+  w.loading = true;
+  renderWorldPanel();
+  try {
+    w.day = await loadWorldDay(date, { force });
+    w.error = '';
+  } catch (e) {
+    w.day = null;
+    w.error = e.message;
+  }
+  w.loading = false;
+  renderWorldPanel();
+}
+
+async function refreshWorld() {
+  const w = state.world;
+  try {
+    w.index = await loadWorldIndex();
+    const latest = w.index.days[0]?.date;
+    if (!latest) throw new Error('ยังไม่มีข้อมูล');
+    w.today = await loadWorldDay(latest, { force: true });
+    if (!w.selected || w.selected === latest) {
+      w.selected = latest;
+      w.day = w.today;
+    }
+    w.error = '';
+    recomputeSignal();
+    renderSide();
+  } catch (e) {
+    w.error = e.message;
+  }
+  renderWorldPanel();
+}
+
 // ---------------- ตั้งค่า ----------------
 function applySettings(next) {
-  const marketChanged = next.symbol !== state.settings.symbol || next.timeframe !== state.settings.timeframe;
+  const marketChanged =
+    next.symbol !== state.settings.symbol ||
+    next.timeframe !== state.settings.timeframe ||
+    (Number(next.priceOffset?.[next.symbol]) || 0) !== offsetOf();
   state.settings = next;
   saveSettings(next);
   if (marketChanged) {
@@ -234,8 +312,19 @@ initPWA();
 
 renderSignal(panels.signal, { signal: null });
 renderNewsPanel();
+renderWorldPanel();
 loadMarket(true);
 refreshNews();
+refreshWorld();
+
+// สลับแท็บ ปฏิทินข่าว / ข่าวโลก (desktop)
+document.querySelectorAll('.side-tabs [data-side]').forEach((b) =>
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.side-tabs [data-side]').forEach((x) => x.classList.toggle('active', x === b));
+    document.body.dataset.side = b.dataset.side;
+  }),
+);
+setInterval(refreshWorld, 15 * 60 * 1000);
 
 // ข่าว: โหลดใหม่ทุก 5 นาที, คำนวณผลตามเวลาใหม่ทุก 1 นาที
 setInterval(refreshNews, 5 * 60 * 1000);
@@ -253,5 +342,6 @@ document.addEventListener('visibilitychange', () => {
   else if (hiddenAt && Date.now() - hiddenAt > 60 * 1000) {
     loadMarket(false);
     refreshNews();
+    refreshWorld();
   }
 });
