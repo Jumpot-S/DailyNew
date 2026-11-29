@@ -16,8 +16,8 @@ export const CATEGORIES = {
   markets: { th: 'ตลาดหุ้น', re: /\b(stocks?|wall street|s&p 500|nasdaq|dow|equities|sell-?off|rally)\b/i },
 };
 
-const UP = /\b(rise[sn]?|rising|rose|jump(s|ed)?|surge[sd]?|soar(s|ed)?|climb(s|ed)?|rall(y|ies|ied)|gain(s|ed)?|spike[sd]?|record high|highest|hits? (a )?record|up \d)/i;
-const DOWN = /\b(fall(s|en)?|fell|drop(s|ped)?|slump(s|ed)?|plunge[sd]?|tumble[sd]?|slide[sd]?|decline[sd]?|sink(s)?|sank|lower|lowest|down \d|retreat(s|ed)?|ease[sd]?)\b/i;
+const UP = /\b(rebound(s|ed)?|recover(s|ed|y)?|bounce[sd]?|rise[sn]?|rising|rose|jump(s|ed)?|surge[sd]?|soar(s|ed)?|climb(s|ed)?|rall(y|ies|ied)|gain(s|ed)?|spike[sd]?|record high|highest|hits? (a )?record|up \d)/i;
+const DOWN = /\b(los(es|t|ing)|weak(ens|ened|er)|fall(s|en)?|fell|drop(s|ped)?|slump(s|ed)?|plunge[sd]?|tumble[sd]?|slide[sd]?|decline[sd]?|sink(s)?|sank|lower|lowest|down \d|retreat(s|ed)?|ease[sd]?)\b/i;
 
 // กฎผลกระทบ: [เงื่อนไข, ทิศทางต่อทอง (+ หนุน / - กดดัน), เหตุผลภาษาไทย]
 const RULES = [
