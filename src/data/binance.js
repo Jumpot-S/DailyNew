@@ -46,60 +46,100 @@ export async function fetchKlines(symbol, interval, limit = 1000) {
   throw new Error(`โหลดราคา ${symbol} ไม่สำเร็จ (${lastErr?.message || 'network'})`);
 }
 
+const wsBar = (k) => ({
+  time: Math.floor(k.t / 1000) + TZ_OFFSET,
+  ts: k.t,
+  open: +k.o,
+  high: +k.h,
+  low: +k.l,
+  close: +k.c,
+  volume: +k.v,
+});
+
 /**
- * เปิด stream แท่งเทียน คืนค่าฟังก์ชันสำหรับปิด
- * onBar({bar, closed})
+ * อัปเดตแท่งเทียนแบบเรียลไทม์ คืนค่าฟังก์ชันสำหรับปิด
+ * - หลัก: WebSocket (อัปเดตทุก ~1 วินาที)
+ * - สำรอง: ถ้า WebSocket ไม่ส่งข้อมูลเกิน 6 วินาที (ต่อติดแต่เงียบ / มือถือพักการเชื่อมต่อ)
+ *   จะดึงราคาผ่าน REST ทุก 2 วินาทีแทน จนกว่า WebSocket จะกลับมา
+ * onBar({bar, closed}) · onStatus('live' | 'poll' | 'reconnecting')
  */
 export function streamKlines(symbol, interval, onBar, onStatus = () => {}) {
   const m = marketOf(symbol);
   let ws = null;
   let stopped = false;
-  let attempt = 0;
+  let urlIdx = 0;
   let retryTimer = null;
+  let lastMsg = 0;
+  let lastWsMsg = 0;
+  let polling = false;
+  let lastPollCur = 0;
+  let status = '';
+  const setStatus = (s) => {
+    if (s !== status) onStatus((status = s));
+  };
 
   const connect = () => {
     if (stopped) return;
-    const base = m.ws[attempt % m.ws.length];
+    const base = m.ws[urlIdx % m.ws.length];
+    const opened = Date.now();
+    let got = false;
     ws = new WebSocket(`${base}/${symbol.toLowerCase()}@kline_${interval}`);
-    ws.onopen = () => {
-      attempt = 0;
-      onStatus('live');
-    };
     ws.onmessage = (ev) => {
       try {
         const { k } = JSON.parse(ev.data);
         if (!k) return;
-        onBar({
-          bar: {
-            time: Math.floor(k.t / 1000) + TZ_OFFSET,
-            ts: k.t,
-            open: +k.o,
-            high: +k.h,
-            low: +k.l,
-            close: +k.c,
-            volume: +k.v,
-          },
-          closed: !!k.x,
-        });
+        got = true;
+        lastMsg = lastWsMsg = Date.now();
+        setStatus('live');
+        onBar({ bar: wsBar(k), closed: !!k.x });
       } catch {
         /* ignore malformed */
       }
     };
     ws.onclose = () => {
       if (stopped) return;
-      onStatus('reconnecting');
-      attempt++;
-      retryTimer = setTimeout(connect, Math.min(30000, 1000 * 2 ** Math.min(attempt, 5)));
+      if (!got) urlIdx++; // ที่อยู่นี้ไม่ส่งข้อมูล → ลองที่อยู่ถัดไป
+      retryTimer = setTimeout(connect, got ? 1000 : 3000);
     };
     ws.onerror = () => ws.close();
+    ws._opened = opened;
   };
+
+  // ตัวเฝ้าระวัง: ตรวจทุก 2 วินาที
+  const watchdog = setInterval(async () => {
+    if (stopped) return;
+    const now = Date.now();
+    // WebSocket เปิดอยู่แต่เงียบเกิน 12 วินาที → ปิดแล้วต่อใหม่
+    if (ws && ws.readyState === WebSocket.OPEN && now - Math.max(lastWsMsg, ws._opened) > 12000) ws.close();
+    // ไม่มีข้อมูลใหม่เกิน 6 วินาที → ดึงผ่าน REST
+    if (now - lastMsg > 6000 && !polling) {
+      polling = true;
+      try {
+        const bars = await fetchKlines(symbol, interval, 2);
+        if (stopped) return;
+        lastMsg = Date.now() - 5000; // ให้ดึงซ้ำทุก ~2 วินาที ถ้า WS ยังไม่กลับมา
+        const cur = bars[bars.length - 1];
+        // แท่งก่อนหน้าส่งเป็น "ปิดแล้ว" เฉพาะตอนที่เพิ่งขึ้นแท่งใหม่ (ไม่ต้องคำนวณ SMC ใหม่ทุก 2 วินาที)
+        if (bars.length > 1 && lastPollCur && cur.time !== lastPollCur) onBar({ bar: bars[bars.length - 2], closed: true });
+        lastPollCur = cur.time;
+        onBar({ bar: cur, closed: false });
+        if (Date.now() - lastWsMsg > 6000) setStatus('poll');
+      } catch {
+        setStatus('reconnecting');
+      } finally {
+        polling = false;
+      }
+    }
+  }, 2000);
 
   connect();
   return () => {
     stopped = true;
     clearTimeout(retryTimer);
+    clearInterval(watchdog);
     if (ws) {
       ws.onclose = null;
+      ws.onmessage = null;
       ws.close();
     }
   };

@@ -104,7 +104,8 @@ export const BINANCE = {
   },
   futures: {
     rest: ['https://fapi.binance.com'],
-    ws: ['wss://fstream.binance.com/ws'],
+    // Binance ย้าย market stream ของ Futures ไปที่ /market ตั้งแต่ 2026-04-23 (ที่อยู่เดิม /ws ต่อติดแต่ไม่ส่งข้อมูล kline)
+    ws: ['wss://fstream.binance.com/market/ws', 'wss://fstream.binance.com/ws'],
     klinesPath: '/fapi/v1/klines',
   },
 };

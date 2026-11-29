@@ -216,6 +216,7 @@ function startStream(token) {
     (s) => {
       if (token !== state.loadToken) return;
       if (s === 'live') setStatus('live', 'Live');
+      else if (s === 'poll') setStatus('live', 'Live (REST)');
       else setStatus('warn', 'กำลังเชื่อมต่อใหม่');
     },
   );
@@ -348,11 +349,18 @@ setInterval(() => {
 
 // กลับมาที่แท็บ → รีเฟรชถ้าหายไปนาน
 let hiddenAt = 0;
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) loadMarket(false);
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && Date.now() - hiddenAt > 60 * 1000) {
-    loadMarket(false);
-    refreshNews();
-    refreshWorld();
+  else if (hiddenAt) {
+    const away = Date.now() - hiddenAt;
+    // มือถือพักแอป/สลับแอป → ดึงราคาล่าสุดทันทีเมื่อกลับมา
+    if (away > 3000) loadMarket(false);
+    if (away > 60 * 1000) {
+      refreshNews();
+      refreshWorld();
+    }
   }
 });
