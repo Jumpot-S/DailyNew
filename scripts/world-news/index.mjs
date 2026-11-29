@@ -81,7 +81,8 @@ async function main() {
     days.get(d).push(it);
   }
 
-  for (const [date, items] of days) {
+  // วันล่าสุดก่อน เพื่อให้ข่าววันนี้ได้แปลก่อนเมื่อเวลาจำกัด
+  for (const [date, items] of [...days].sort((a, b) => b[0].localeCompare(a[0]))) {
     const file = resolve(OUT_DIR, `${date}.json`);
     const existing = await readJson(file, { date, items: [] });
     const map = new Map(existing.items.map((x) => [x.id, x]));
