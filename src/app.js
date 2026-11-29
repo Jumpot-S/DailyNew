@@ -144,10 +144,20 @@ async function loadMarket(fit = true) {
   setStatus('', 'กำลังโหลดราคา');
   showChartError('');
   const { symbol, timeframe, candles } = state.settings;
+  // เปลี่ยนสินทรัพย์/TF → ล้างกราฟเก่าและแสดงสถานะกำลังโหลด
+  if (fit) {
+    state.bars = [];
+    state.ind = null;
+    state.smc = null;
+    state.signal = null;
+    chart.clear();
+    $('chartLoading').classList.remove('hidden');
+  }
   try {
     const off = offsetOf();
     const bars = (await fetchKlines(symbol, timeframe, candles)).map((b) => shiftBar(b, off));
     if (token !== state.loadToken) return;
+    $('chartLoading').classList.add('hidden');
     state.bars = bars;
     recomputeAll();
     chart.setData({ bars, ind: state.ind, smc: state.smc, settings: state.settings }, { fit });
@@ -156,6 +166,7 @@ async function loadMarket(fit = true) {
     startStream(token);
   } catch (e) {
     if (token !== state.loadToken) return;
+    $('chartLoading').classList.add('hidden');
     setStatus('error', 'โหลดราคาไม่ได้');
     const alt = symbol !== 'PAXGUSDT' && symbol.startsWith('XAU') ? { id: 'PAXGUSDT', label: 'PAXG' } : null;
     showChartError(`${e.message}<br/><small>ตรวจสอบอินเทอร์เน็ต หรือลองเปลี่ยนสินทรัพย์</small>`, alt);

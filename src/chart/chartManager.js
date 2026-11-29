@@ -198,10 +198,7 @@ export class ChartManager {
     this.stochD.setData(bars.map((_, i) => pt(bars, ind.stoch.d, i)));
 
     this.overlay.set(smc, settings.smc, bars.length);
-    if (fit) {
-      const n = bars.length;
-      this.main.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 150), to: n + 8 });
-    }
+    if (fit) this.goToLatest();
     this.renderLegend(bars.length - 1);
   }
 
@@ -247,8 +244,27 @@ export class ChartManager {
     }
   }
 
+  // เปิด auto-scale แกนราคาทุกกราฟอีกครั้ง (ถ้าผู้ใช้เคยลาก/ซูมแกนราคา auto-scale จะถูกปิด
+  // ทำให้เปลี่ยนสินทรัพย์ที่ราคาต่างกันมาก เช่น ทอง → BTC แล้วแท่งเทียนหลุดจอ)
+  resetPriceScales() {
+    for (const c of this.charts) c.chart.priceScale('right').applyOptions({ autoScale: true });
+  }
+
   goToLatest() {
     const n = this.lastData?.bars.length || 0;
+    this.resetPriceScales();
     this.main.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 150), to: n + 8 });
+  }
+
+  // ล้างกราฟระหว่างโหลดสินทรัพย์ใหม่ (ไม่ให้เห็นกราฟเก่าค้าง)
+  clear() {
+    this.lastData = null;
+    this.setPlan(null);
+    this.candles.setData([]);
+    this.maSeries.forEach((s) => s.setData([]));
+    [this.macdLine, this.macdSignal, this.macdHist, this.rsiLine, this.stochK, this.stochD].forEach((s) => s.setData([]));
+    this.overlay.set(null, null, 0);
+    if (this.els.legend) this.els.legend.innerHTML = '';
+    this.resetPriceScales();
   }
 }

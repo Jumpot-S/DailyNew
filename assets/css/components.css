@@ -1012,3 +1012,35 @@ input[type='color'] {
 .wn-link:hover {
   text-decoration: underline;
 }
+
+.chart-loading {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  z-index: 9;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(18, 22, 30, 0.92);
+  border: 1px solid var(--line-2);
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--gold);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
