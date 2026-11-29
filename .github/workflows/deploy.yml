@@ -34,9 +34,13 @@ jobs:
 
       - name: Fetch ForexFactory calendar
         run: node scripts/calendar/fetch-ff.mjs
+        timeout-minutes: 2
+        continue-on-error: true
 
       - name: Collect world economic news (Thai)
         run: node scripts/world-news/index.mjs
+        timeout-minutes: 7
+        continue-on-error: true
 
       - name: Commit news history
         run: |
