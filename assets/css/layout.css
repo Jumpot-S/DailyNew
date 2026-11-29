@@ -1,0 +1,307 @@
+/* ===== App layout ===== */
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  padding-top: var(--safe-t);
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--topbar-h);
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #0f1218, var(--bg));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.brand-name {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  font-size: 15px;
+}
+
+.brand-name b {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.ticker {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--mono);
+  flex: none;
+}
+
+.ticker-price {
+  font-size: 18px;
+  font-weight: 600;
+  transition: color 0.3s;
+}
+
+.ticker-chg {
+  font-size: 12px;
+}
+
+.tf-group {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tf-group::-webkit-scrollbar {
+  display: none;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* ---------- Workspace ---------- */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  min-height: 0;
+}
+
+.chart-area {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+
+.chart-stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pane {
+  position: relative;
+  min-height: 0;
+}
+
+.pane-main {
+  flex: 1 1 auto;
+  min-height: 260px;
+}
+
+.pane-sub {
+  flex: 0 0 118px;
+  border-top: 1px solid var(--line);
+}
+
+.chart-host {
+  position: absolute;
+  inset: 0;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+
+.panel {
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sidebar > .panel:first-child {
+  flex: 0 1 auto;
+  max-height: 58%;
+  overflow-y: auto;
+}
+
+.panel-news {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+/* ---------- Mobile tab bar ---------- */
+.tabbar {
+  display: none;
+}
+
+/* ===== Tablet ===== */
+@media (max-width: 1180px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+  .brand-name {
+    display: none;
+  }
+}
+
+/* ===== Mobile ===== */
+@media (max-width: 860px) {
+  :root {
+    --tabbar-h: 60px;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 8px 12px;
+  }
+
+  .brand img {
+    width: 22px;
+    height: 22px;
+  }
+
+  .ticker-price {
+    font-size: 16px;
+  }
+
+  .tf-group {
+    order: 10;
+    width: 100%;
+  }
+
+  .tf-group .tf-btn {
+    flex: 1;
+  }
+
+  #btnSettings,
+  #btnLatest,
+  #btnRefresh,
+  .status span,
+  .legend .lg-ma {
+    display: none;
+  }
+
+  .topbar .select {
+    flex: 1 1 auto;
+    max-width: 150px;
+    font-size: 12px;
+    padding: 6px 26px 6px 8px;
+  }
+
+  .topbar-actions {
+    gap: 2px;
+  }
+
+  .ticker {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    line-height: 1.15;
+  }
+
+  .ticker-chg {
+    font-size: 10.5px;
+  }
+
+  .btn-install {
+    padding: 7px 9px;
+  }
+
+  .legend {
+    font-size: 10px;
+  }
+
+  .sidebar > .panel:first-child {
+    max-height: none;
+  }
+
+  .workspace {
+    display: block;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    display: contents;
+  }
+
+  .view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow-y: auto;
+    border: 0;
+    background: var(--bg);
+  }
+
+  body[data-tab='chart'] .view[data-view='chart'],
+  body[data-tab='signal'] .view[data-view='signal'],
+  body[data-tab='news'] .view[data-view='news'] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body[data-tab='chart'] .view[data-view='chart'] {
+    display: block;
+  }
+
+  .pane-sub {
+    flex-basis: 92px;
+  }
+
+  .pane-main {
+    min-height: 200px;
+  }
+
+  .panel {
+    padding: 14px 14px 20px;
+  }
+
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: calc(var(--tabbar-h) + var(--safe-b));
+    padding-bottom: var(--safe-b);
+    border-top: 1px solid var(--line);
+    background: #0d1016;
+  }
+
+  .tabbar button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+
+  .tabbar button.active {
+    color: var(--gold);
+  }
+
+  .tabbar svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .btn-install span {
+    display: none;
+  }
+}

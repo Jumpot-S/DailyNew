@@ -1,0 +1,90 @@
+// แผงข่าวเศรษฐกิจ ForexFactory พร้อมคำแนะนำ Buy/Sell ทองต่อข่าว
+import { fmtTime, timeAgo, escapeHtml } from '../core/format.js';
+
+const TH_DAY_FULL = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+
+const state = { filter: 'all' }; // all | usd | high | upcoming
+
+export function renderNews(el, { news, meta, error, onFilter }) {
+  if (error && !news) {
+    el.innerHTML = `
+      <div class="panel-head"><h2>ข่าว ForexFactory</h2></div>
+      <div class="empty">${escapeHtml(error)}<br/><small>ระบบจะลองใหม่อัตโนมัติ</small></div>`;
+    return;
+  }
+  if (!news) {
+    el.innerHTML = '<div class="panel-head"><h2>ข่าว ForexFactory</h2></div><div class="empty">กำลังโหลดข่าว…</div>';
+    return;
+  }
+
+  let items = news.analyzed;
+  if (state.filter === 'usd') items = items.filter((a) => a.country === 'USD');
+  if (state.filter === 'high') items = items.filter((a) => a.impact === 'High');
+  if (state.filter === 'upcoming') items = items.filter((a) => !a.isPast);
+
+  const nextKey = news.next ? `${news.next.title}|${news.next.date.getTime()}` : '';
+  let lastDay = '';
+  const rows = items
+    .map((a) => {
+      const dayKey = a.date.toDateString();
+      const head = dayKey !== lastDay ? `<div class="news-day">${TH_DAY_FULL[a.date.getDay()]} ${a.date.getDate()}/${a.date.getMonth() + 1}</div>` : '';
+      lastDay = dayKey;
+      const isNext = `${a.title}|${a.date.getTime()}` === nextKey;
+      const nums = [
+        a.actual !== '' ? `<span>Act <b>${escapeHtml(a.actual)}</b></span>` : '',
+        a.forecast !== '' ? `<span>Fcst <b>${escapeHtml(a.forecast)}</b></span>` : '',
+        a.previous !== '' ? `<span>Prev <b>${escapeHtml(a.previous)}</b></span>` : '',
+      ].join('');
+      return `${head}
+        <article class="news-item impact-${escapeHtml(a.impact)} ${a.isPast ? 'is-past' : ''} ${isNext ? 'is-next' : ''}">
+          <div><span class="news-time">${fmtTime(a.date)}</span><span class="news-ccy">${escapeHtml(a.country)}</span></div>
+          <div>
+            <div class="news-title">${escapeHtml(a.title)}</div>
+            ${nums ? `<div class="news-nums">${nums}</div>` : ''}
+          </div>
+          <span class="tag ${a.signal}">${escapeHtml(a.label)}</span>
+          <div class="news-why">${escapeHtml(a.reason)}${isNext ? ` · <b style="color:var(--gold)">${timeAgo(a.date)}</b>` : ''}</div>
+          ${a.scenario ? `<div class="news-scn">${escapeHtml(a.scenario)}</div>` : ''}
+        </article>`;
+    })
+    .join('');
+
+  const b = news.bias;
+  const biasTxt = b > 0.15 ? '<b class="up">หนุน BUY ทอง</b>' : b < -0.15 ? '<b class="down">หนุน SELL ทอง</b>' : '<b style="color:var(--gold)">เป็นกลาง</b>';
+
+  el.innerHTML = `
+    <div class="panel-head"><h2>ข่าว ForexFactory</h2><small>${meta ? `อัปเดต ${timeAgo(meta.fetchedAt)}` : ''}</small></div>
+    <div class="news-bias"><span>ภาพรวมข่าว 36 ชม. ต่อทองคำ</span>${biasTxt}</div>
+    <div class="news-filters">
+      ${[
+        ['all', 'ทั้งหมด'],
+        ['usd', 'USD'],
+        ['high', 'High impact'],
+        ['upcoming', 'ที่กำลังจะมา'],
+      ]
+        .map(([k, l]) => `<button class="chip ${state.filter === k ? 'active' : ''}" data-filter="${k}">${l}</button>`)
+        .join('')}
+    </div>
+    <div class="news-list" id="newsList">
+      ${rows || '<div class="empty">ไม่มีข่าวตามตัวกรอง</div>'}
+      <div class="news-foot">ที่มา: ${escapeHtml(meta?.source || 'ForexFactory')} · เวลาแสดงตามเครื่องของคุณ · หลักการ: ข่าวดีต่อ USD → ทองมักลง, ข่าวร้ายต่อ USD → ทองมักขึ้น</div>
+    </div>`;
+
+  el.querySelectorAll('[data-filter]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      state.filter = btn.dataset.filter;
+      onFilter?.();
+    }),
+  );
+
+  // เลื่อนไปข่าวถัดไป
+  const next = el.querySelector('.is-next');
+  const list = el.querySelector('#newsList');
+  if (next && list && renderNews.scrollTop === undefined) {
+    renderNews.scrollTop = Math.max(0, next.offsetTop - list.offsetTop - 60);
+  }
+  if (list && renderNews.scrollTop !== undefined) {
+    list.scrollTop = renderNews.scrollTop;
+    list.addEventListener('scroll', () => (renderNews.scrollTop = list.scrollTop), { passive: true });
+  }
+}

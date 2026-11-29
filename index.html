@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Gold Signal Chart</title>
+  <meta name="description" content="กราฟวิเคราะห์ทองคำ XAU/USD พร้อม SMC, MA 6 เส้น, MACD, RSI, Stochastic และข่าว ForexFactory พร้อมสรุปสัญญาณ Buy/Sell" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GoldChart" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/base.css" />
+  <link rel="stylesheet" href="assets/css/layout.css" />
+  <link rel="stylesheet" href="assets/css/components.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ===== Top bar ===== -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/icons/favicon.svg" alt="" width="26" height="26" />
+        <span class="brand-name">Gold<b>Signal</b></span>
+      </div>
+
+      <select id="symbolSelect" class="select" aria-label="สินทรัพย์"></select>
+
+      <div class="ticker" id="ticker">
+        <span class="ticker-price" id="tickerPrice">—</span>
+        <span class="ticker-chg" id="tickerChg"></span>
+      </div>
+
+      <div class="tf-group" id="tfGroup" role="tablist" aria-label="Timeframe"></div>
+
+      <div class="topbar-actions">
+        <span class="status" id="status" title="สถานะข้อมูล"><i></i><span>กำลังโหลด</span></span>
+        <button class="icon-btn" id="btnLatest" title="ไปแท่งล่าสุด" aria-label="ไปแท่งล่าสุด">
+          <svg viewBox="0 0 24 24"><path d="M5 12h12M13 6l6 6-6 6"/></svg>
+        </button>
+        <button class="icon-btn" id="btnRefresh" title="รีเฟรชข้อมูล" aria-label="รีเฟรช">
+          <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" title="ตั้งค่า Indicator" aria-label="ตั้งค่า">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        </button>
+        <button class="btn-install hidden" id="btnInstall">
+          <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span>ติดตั้งแอป</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== Main ===== -->
+    <main class="workspace">
+      <section class="chart-area view" data-view="chart">
+        <div class="chart-stack" id="chartStack">
+          <div class="pane pane-main">
+            <div class="legend" id="legend"></div>
+            <div class="smc-badge" id="smcBadge"></div>
+            <div class="chart-host" id="paneMain"></div>
+          </div>
+          <div class="pane pane-sub">
+            <span class="pane-label">MACD <em id="lblMacd"></em></span>
+            <div class="chart-host" id="paneMacd"></div>
+          </div>
+          <div class="pane pane-sub">
+            <span class="pane-label">RSI <em id="lblRsi"></em></span>
+            <div class="chart-host" id="paneRsi"></div>
+          </div>
+          <div class="pane pane-sub">
+            <span class="pane-label">Stochastic <em id="lblStoch"></em></span>
+            <div class="chart-host" id="paneStoch"></div>
+          </div>
+        </div>
+        <div class="chart-error hidden" id="chartError"></div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel view" data-view="signal" id="signalPanel" aria-label="สรุปสัญญาณ"></section>
+        <section class="panel view panel-news" data-view="news" id="newsPanel" aria-label="ข่าว ForexFactory"></section>
+      </aside>
+    </main>
+
+    <!-- ===== Mobile tab bar ===== -->
+    <nav class="tabbar" id="tabbar">
+      <button data-tab="chart" class="active">
+        <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg><span>กราฟ</span>
+      </button>
+      <button data-tab="signal">
+        <svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7"/></svg><span>สัญญาณ</span>
+      </button>
+      <button data-tab="news">
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M9 3v4M15 3v4"/></svg><span>ข่าว</span>
+      </button>
+      <button data-tab="settings">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>ตั้งค่า</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===== Settings dialog ===== -->
+  <dialog class="sheet" id="settingsDialog" aria-label="ตั้งค่า"></dialog>
+
+  <!-- ===== iOS install hint ===== -->
+  <dialog class="sheet sheet-sm" id="iosDialog">
+    <div class="sheet-head"><h2>ติดตั้งบน iPhone / iPad</h2><button class="icon-btn" data-close aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <ol class="ios-steps">
+      <li>เปิดหน้านี้ด้วย <b>Safari</b></li>
+      <li>แตะปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรขึ้น)</li>
+      <li>เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วกด <b>เพิ่ม</b></li>
+    </ol>
+  </dialog>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
