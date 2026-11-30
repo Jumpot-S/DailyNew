@@ -27,11 +27,23 @@ export const TIMEFRAMES = [
   { id: '1w', label: '1W' },
 ];
 
+// วิธีคำนวณ MA (ตรงกับ MT4/MT5)
 export const MA_TYPES = [
-  { id: 'SMA', label: 'SMA' },
-  { id: 'EMA', label: 'EMA' },
-  { id: 'SMMA', label: 'Smooth' },
-  { id: 'WMA', label: 'WMA' },
+  { id: 'SMA', label: 'Simple', short: 'SMA' },
+  { id: 'EMA', label: 'Exponential', short: 'EMA' },
+  { id: 'SMMA', label: 'Smoothed', short: 'SMMA' },
+  { id: 'WMA', label: 'Linear Weighted', short: 'LWMA' },
+];
+
+// ราคาที่ใช้คำนวณ (ใช้กับ / Apply to แบบ MT4/MT5)
+export const PRICE_SOURCES = [
+  { id: 'close', label: 'Close', short: 'C' },
+  { id: 'open', label: 'Open', short: 'O' },
+  { id: 'high', label: 'High', short: 'H' },
+  { id: 'low', label: 'Low', short: 'L' },
+  { id: 'hl2', label: 'Median Price (HL/2)', short: 'HL/2' },
+  { id: 'hlc3', label: 'Typical Price (HLC/3)', short: 'HLC/3' },
+  { id: 'hlcc4', label: 'Weighted Close (HLCC/4)', short: 'HLCC/4' },
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -40,12 +52,12 @@ export const DEFAULT_SETTINGS = {
   timeframe: '1h',
   candles: 1000,
   ma: [
-    { enabled: true, type: 'EMA', period: 9, color: '#38bdf8', width: 1 },
-    { enabled: true, type: 'EMA', period: 21, color: '#a78bfa', width: 1 },
-    { enabled: true, type: 'EMA', period: 50, color: '#f472b6', width: 2 },
-    { enabled: true, type: 'SMA', period: 100, color: '#fb923c', width: 2 },
-    { enabled: true, type: 'SMA', period: 200, color: '#f5f5f4', width: 2 },
-    { enabled: true, type: 'SMMA', period: 13, color: '#4ade80', width: 1 },
+    { enabled: true, type: 'EMA', period: 9, source: 'close', color: '#38bdf8', width: 1 },
+    { enabled: true, type: 'EMA', period: 21, source: 'close', color: '#a78bfa', width: 1 },
+    { enabled: true, type: 'EMA', period: 50, source: 'close', color: '#f472b6', width: 2 },
+    { enabled: true, type: 'SMA', period: 100, source: 'close', color: '#fb923c', width: 2 },
+    { enabled: true, type: 'SMA', period: 200, source: 'close', color: '#f5f5f4', width: 2 },
+    { enabled: true, type: 'SMMA', period: 13, source: 'close', color: '#4ade80', width: 1 },
   ],
   macd: { enabled: true, fast: 12, slow: 26, signal: 9, levels: { show: true, values: '0', color: '#8b93a7', style: 'dashed' } },
   rsi: { enabled: true, period: 14, overbought: 70, oversold: 30, levels: { show: true, values: '70,50,30', color: '#8b93a7', style: 'dashed' } },

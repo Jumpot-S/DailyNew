@@ -3,6 +3,10 @@ import { createChart, LineStyle } from '../vendor/lightweight-charts/lightweight
 import { baseChartOptions, palette } from './theme.js';
 import { SmcOverlay } from './smcOverlay.js';
 import { fmtPrice } from '../core/format.js';
+import { MA_TYPES, PRICE_SOURCES } from '../core/config.js';
+
+export const maLabel = (m) =>
+  `${MA_TYPES.find((t) => t.id === m.type)?.short || m.type}${m.period}${m.source && m.source !== 'close' ? `(${PRICE_SOURCES.find((p) => p.id === m.source)?.short || m.source})` : ''}`;
 
 const STYLE = { solid: LineStyle.Solid, dashed: LineStyle.Dashed, dotted: LineStyle.Dotted };
 
@@ -146,7 +150,7 @@ export class ChartManager {
     const chg = b.close - b.open;
     const cls = chg >= 0 ? 'up' : 'down';
     const mas = d.settings.ma
-      .map((m, i) => (m.enabled && d.ind.ma[i] && d.ind.ma[i][idx] !== null ? `<span style="color:${m.color}">${m.type}${m.period} ${fmtPrice(d.ind.ma[i][idx])}</span>` : ''))
+      .map((m, i) => (m.enabled && d.ind.ma[i] && d.ind.ma[i][idx] !== null ? `<span style="color:${m.color}">${maLabel(m)} ${fmtPrice(d.ind.ma[i][idx])}</span>` : ''))
       .filter(Boolean)
       .join('');
     this.els.legend.innerHTML = `

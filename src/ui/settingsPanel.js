@@ -1,5 +1,5 @@
 // หน้าต่างตั้งค่า Indicator / SMC / ข่าว
-import { MA_TYPES, LINE_STYLES, SYMBOLS } from '../core/config.js';
+import { MA_TYPES, PRICE_SOURCES, LINE_STYLES, SYMBOLS } from '../core/config.js';
 import { resetSettings } from '../core/storage.js';
 
 const sw = (path, label, checked) => `<label class="switch"><input type="checkbox" data-path="${path}" ${checked ? 'checked' : ''}/> ${label}</label>`;
@@ -30,8 +30,9 @@ export function openSettings(settings, onSave) {
     .map(
       (m, i) => `<div class="ma-row">
         <input type="checkbox" class="ma-check" data-path="ma.${i}.enabled" ${m.enabled ? 'checked' : ''} aria-label="เปิด MA ${i + 1}" style="accent-color:var(--gold);width:18px;height:18px"/>
-        <select data-path="ma.${i}.type" aria-label="ชนิด MA ${i + 1}">${MA_TYPES.map((t) => `<option value="${t.id}" ${t.id === m.type ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
-        <input type="number" data-path="ma.${i}.period" value="${m.period}" min="1" max="1000" aria-label="คาบ MA ${i + 1}"/>
+        <input type="number" data-path="ma.${i}.period" value="${m.period}" min="1" max="1000" aria-label="คาบ MA ${i + 1}" title="คาบ (Period)"/>
+        <select data-path="ma.${i}.type" aria-label="วิธีการ MA ${i + 1}" title="วิธีการ (Method)">${MA_TYPES.map((t) => `<option value="${t.id}" ${t.id === m.type ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
+        <select data-path="ma.${i}.source" aria-label="ใช้กับ MA ${i + 1}" title="ใช้กับ (Apply to)">${PRICE_SOURCES.map((t) => `<option value="${t.id}" ${t.id === (m.source || 'close') ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
         <input type="color" data-path="ma.${i}.color" value="${m.color}" aria-label="สี MA ${i + 1}"/>
         <select data-path="ma.${i}.width" aria-label="ความหนา MA ${i + 1}">${[1, 2, 3].map((w) => `<option value="${w}" ${w === m.width ? 'selected' : ''}>${w}px</option>`).join('')}</select>
       </div>`,
@@ -46,6 +47,7 @@ export function openSettings(settings, onSave) {
       <div class="sheet-body">
         <div class="fieldset">
           <h3>Moving Average 6 เส้น</h3>
+          <div class="ma-row ma-head"><span></span><span>คาบ</span><span>วิธีการ</span><span>ใช้กับ</span><span>สี</span><span>หนา</span></div>
           ${maRows}
         </div>
 

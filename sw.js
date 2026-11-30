@@ -1,5 +1,5 @@
 // Service Worker: แคชไฟล์แอปเพื่อเปิดได้เร็ว/ออฟไลน์ (ราคาและข่าวยังต้องใช้เน็ต)
-const VERSION = 'v1.1.2';
+const VERSION = 'v1.2.0';
 const SHELL_CACHE = `goldchart-shell-${VERSION}`;
 const RUNTIME_CACHE = `goldchart-runtime-${VERSION}`;
 
