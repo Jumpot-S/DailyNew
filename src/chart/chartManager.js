@@ -277,18 +277,28 @@ export class ChartManager {
     this.renderLegend(i);
   }
 
-  setPlan(plan, opts = {}) {
+  /** วาดเส้นไม้ปัจจุบัน: Entry · Stop (SL / กันทุน / Trailing) · TP ขั้นบันได */
+  setPlan(trade, opts = {}) {
     this.planLines.forEach((l) => this.candles.removePriceLine(l));
     this.planLines = [];
-    if (!plan || !opts.showLines) return;
-    const d = plan.entry < 10 ? 4 : 2;
-    const add = (price, color, title, style = LineStyle.Dotted) =>
-      this.planLines.push(this.candles.createPriceLine({ price, color, title, lineWidth: 1, lineStyle: style, axisLabelVisible: true }));
-    if (opts.showEntry) add(plan.entry, '#e8b84a', plan.dir > 0 ? 'BUY' : 'SELL', LineStyle.Dashed);
-    if (opts.showSL) add(plan.sl, '#ef4444', `SL ${(Math.abs(plan.entry - plan.sl)).toFixed(d)}`);
+    if (!trade || !opts.showLines) return;
+    const d = trade.entry < 10 ? 4 : 2;
+    const add = (price, color, title, style = LineStyle.Dotted, width = 1) =>
+      this.planLines.push(this.candles.createPriceLine({ price, color, title, lineWidth: width, lineStyle: style, axisLabelVisible: true }));
+    const tp = (n) => trade.entry + trade.dir * n * trade.step;
+    if (opts.showEntry) add(trade.entry, '#e8b84a', `${trade.dir > 0 ? 'BUY' : 'SELL'} Entry`, LineStyle.Dashed, 2);
     if (opts.showTP) {
-      add(plan.tp1, '#22c55e', 'TP1');
-      add(plan.tp2, '#22c55e', 'TP2');
+      const upto = Math.max(3, trade.reached + 2);
+      for (let n = 1; n <= upto; n++) {
+        if (n < trade.reached) continue; // ขั้นที่ผ่านไปแล้วและไม่ใช่ Stop ปัจจุบัน → ไม่ต้องรก
+        const hit = n <= trade.reached;
+        const next = n === trade.reached + 1;
+        add(tp(n), hit ? 'rgba(34,197,94,.55)' : '#22c55e', hit ? `TP${n} ✓` : `TP${n}`, next ? LineStyle.Solid : LineStyle.Dotted, next ? 2 : 1);
+      }
+    }
+    if (opts.showSL) {
+      if (trade.reached === 0) add(trade.sl, '#ef4444', `SL ${Math.abs(trade.entry - trade.sl).toFixed(d)}`, LineStyle.Solid, 2);
+      else add(tp(trade.reached - 1), '#f97316', trade.reached === 1 ? 'Stop กันทุน' : `Stop @TP${trade.reached - 1}`, LineStyle.Solid, 2);
     }
   }
 

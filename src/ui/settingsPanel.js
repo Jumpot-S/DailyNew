@@ -104,9 +104,11 @@ export function openSettings(settings, onSave) {
           <h3>เส้น Entry / TP / SL บนกราฟ ${sw('plan.showLines', '', s.plan.showLines)}</h3>
           <div class="toggles">
             ${sw('plan.showEntry', 'Entry', s.plan.showEntry)}
-            ${sw('plan.showTP', 'TP1 / TP2', s.plan.showTP)}
-            ${sw('plan.showSL', 'SL', s.plan.showSL)}
+            ${sw('plan.showTP', 'TP ขั้นบันได', s.plan.showTP)}
+            ${sw('plan.showSL', 'SL / Stop', s.plan.showSL)}
           </div>
+          <div class="grid-fields">${num('plan.tpStep', 'ระยะห่างแต่ละ TP (× ระยะ SL)', s.plan.tpStep ?? 1, 0.25, 10, 0.25)}</div>
+          <p class="hint">ถึง TP1 → เลื่อน Stop มาที่ Entry · ถึง TP2 → Stop ที่ TP1 … ย้อนโดน Stop = ปิดไม้ แล้วรอสัญญาณใหม่</p>
         </div>
 
         <div class="fieldset">

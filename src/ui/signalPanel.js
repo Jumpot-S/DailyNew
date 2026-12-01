@@ -1,9 +1,9 @@
 // แผงสรุปสัญญาณ Buy / Sell
 import { VERDICT_TEXT } from '../analysis/signal.js';
-import { fmtPrice, escapeHtml } from '../core/format.js';
+import { fmtPrice, escapeHtml, fmtDateTime } from '../core/format.js';
 import { SYMBOLS, TIMEFRAMES } from '../core/config.js';
 
-export function renderSignal(el, { signal, settings, news, smc, onTogglePlan }) {
+export function renderSignal(el, { signal, settings, news, smc, trade, history = [], price, onTogglePlan, onResetTrade }) {
   if (!signal) {
     el.innerHTML = '<div class="empty">กำลังคำนวณสัญญาณ…</div>';
     return;
@@ -12,7 +12,7 @@ export function renderSignal(el, { signal, settings, news, smc, onTogglePlan }) 
   const sym = SYMBOLS.find((s) => s.id === settings.symbol)?.label || settings.symbol;
   const tf = TIMEFRAMES.find((t) => t.id === settings.timeframe)?.label || settings.timeframe;
   const pos = ((signal.score + 100) / 200) * 100;
-  const d = signal.plan && signal.plan.entry < 10 ? 4 : 2;
+  const d = (trade?.entry ?? price ?? 100) < 10 ? 4 : 2;
 
   const parts = signal.parts
     .map((p) => {
@@ -27,16 +27,7 @@ export function renderSignal(el, { signal, settings, news, smc, onTogglePlan }) 
     })
     .join('');
 
-  const plan = signal.plan
-    ? `<div class="plan-head"><span>แผนเทรด (ATR + Order Block)</span>
-        <label class="switch sm"><input type="checkbox" id="togglePlan" ${settings.plan.showLines ? 'checked' : ''}/> เส้น TP/SL บนกราฟ</label></div>
-      <div class="plan">
-        <div><span>${signal.plan.dir > 0 ? 'Buy' : 'Sell'} @</span><b>${fmtPrice(signal.plan.entry, d)}</b></div>
-        <div><span>SL</span><b class="down">${fmtPrice(signal.plan.sl, d)}</b></div>
-        <div><span>TP1 1:1.5</span><b class="up">${fmtPrice(signal.plan.tp1, d)}</b></div>
-        <div><span>TP2 1:3</span><b class="up">${fmtPrice(signal.plan.tp2, d)}</b></div>
-      </div>`
-    : '';
+  const plan = renderTrade({ trade, history, price, d, settings, verdict: signal.verdict });
 
   const trendTxt = smc?.trend > 0 ? 'โครงสร้างขาขึ้น' : smc?.trend < 0 ? 'โครงสร้างขาลง' : 'ยังไม่ชัด';
 
@@ -54,4 +45,69 @@ export function renderSignal(el, { signal, settings, news, smc, onTogglePlan }) 
     <ul class="parts">${parts}</ul>
     <p class="disclaimer" data-x>สัญญาณคำนวณอัตโนมัติจาก indicator และข่าว ใช้ประกอบการตัดสินใจเท่านั้น ไม่ใช่คำแนะนำการลงทุน ควรบริหารความเสี่ยงทุกครั้ง</p>`;
   el.querySelector('#togglePlan')?.addEventListener('change', (e) => onTogglePlan?.(e.target.checked));
+  el.querySelector('#resetTrade')?.addEventListener('click', () => {
+    if (confirm('ยกเลิกไม้นี้ แล้วรอสัญญาณ Buy/Sell รอบใหม่?')) onResetTrade?.();
+  });
+}
+
+// ---------- การ์ดไม้ปัจจุบัน ----------
+function renderTrade({ trade, history, price, d, settings, verdict }) {
+  const head = (title) => `<div class="plan-head"><span>${title}</span>
+      <label class="switch sm"><input type="checkbox" id="togglePlan" ${settings.plan.showLines ? 'checked' : ''}/> เส้นบนกราฟ</label></div>`;
+  const hist = renderHistory(history, d);
+
+  if (!trade) {
+    const last = history[0];
+    const vDir = verdict === 'NEUTRAL' ? 0 : verdict.includes('BUY') ? 1 : -1;
+    let msg = 'รอสัญญาณ BUY / SELL เพื่อเปิดไม้ใหม่';
+    if (last && vDir !== 0 && vDir === last.dir) msg = `ปิดไม้ ${last.dir > 0 ? 'BUY' : 'SELL'} ไปแล้ว · รอสัญญาณรอบใหม่ (ให้สัญญาณกลับเป็น "รอ" หรือกลับทิศก่อน)`;
+    return `${head('ไม้ล่าสุด')}<div class="trade-card idle"><div class="trade-status">⏳ ${msg}</div></div>${hist}`;
+  }
+
+  const t = trade;
+  const isBuy = t.dir > 0;
+  const tp = (n) => t.entry + t.dir * n * t.step;
+  const stop = t.reached > 0 ? tp(t.reached - 1) : t.sl;
+  const pnl = price != null ? (price - t.entry) * t.dir : 0;
+  const pnlR = pnl / t.risk;
+  const stopTxt = t.reached === 0 ? 'SL' : t.reached === 1 ? 'Stop (กันทุน)' : `Stop (ล็อก TP${t.reached - 1})`;
+  const status =
+    t.reached === 0
+      ? 'เปิดไม้แล้ว · รอถึง TP1'
+      : `ถึง TP${t.reached} แล้ว ✓ · เลื่อน Stop มาที่ ${t.reached === 1 ? 'Entry (กันทุน)' : 'TP' + (t.reached - 1)} · ลุ้น TP${t.reached + 1}`;
+  const steps = Array.from({ length: Math.max(3, t.reached + 2) }, (_, i) => i + 1)
+    .map((n) => `<div class="tp-step ${n <= t.reached ? 'hit' : n === t.reached + 1 ? 'next' : ''}"><span>TP${n}${n <= t.reached ? ' ✓' : ''}</span><b>${fmtPrice(tp(n), d)}</b></div>`)
+    .join('');
+  return `${head('ไม้ล่าสุด (ติดตามอัตโนมัติ)')}
+    <div class="trade-card ${isBuy ? 'buy' : 'sell'}">
+      <div class="trade-top">
+        <span class="trade-dir">${isBuy ? 'BUY' : 'SELL'}${t.strong ? ' แรง' : ''}</span>
+        <span class="trade-pnl ${pnl >= 0 ? 'up' : 'down'}">${pnl >= 0 ? '+' : ''}${fmtPrice(pnl, d)} (${pnlR >= 0 ? '+' : ''}${pnlR.toFixed(2)}R)</span>
+      </div>
+      <div class="trade-status">${status}</div>
+      <div class="plan">
+        <div><span>Entry</span><b>${fmtPrice(t.entry, d)}</b></div>
+        <div><span>${stopTxt}</span><b class="${t.reached ? 'warn' : 'down'}">${fmtPrice(stop, d)}</b></div>
+        <div><span>ความเสี่ยง</span><b>${fmtPrice(t.risk, d)}</b></div>
+        <div><span>เข้าเมื่อ</span><b class="small">${fmtDateTime(t.openWall)}</b></div>
+      </div>
+      <div class="tp-ladder">${steps}</div>
+      <div class="trade-foot"><small>TP ห่างกันขั้นละ ${fmtPrice(t.step, d)} · ย้อนกลับ 1 ขั้น = ปิดไม้</small>
+        <button class="link-btn" id="resetTrade" type="button">ยกเลิกไม้</button></div>
+    </div>${hist}`;
+}
+
+function renderHistory(history, d) {
+  if (!history.length) return '';
+  const rows = history
+    .slice(0, 5)
+    .map((h) => {
+      const res = h.reached === 0 ? 'SL' : h.reached === 1 ? 'TP1 → กันทุน' : `TP${h.reached} → ปิดที่ TP${h.reached - 1}`;
+      const cls = h.r > 0 ? 'up' : h.r < 0 ? 'down' : '';
+      return `<li><span class="${h.dir > 0 ? 'up' : 'down'}">${h.dir > 0 ? 'BUY' : 'SELL'}</span>
+        <span>${fmtPrice(h.entry, d)} → ${fmtPrice(h.exit, d)}</span><span>${res}</span>
+        <b class="${cls}">${h.r > 0 ? '+' : ''}${h.r.toFixed(1)}R</b><small>${fmtDateTime(h.closeWall)}</small></li>`;
+    })
+    .join('');
+  return `<details class="trade-hist"><summary>ไม้ที่ปิดแล้ว (${history.length})</summary><ul>${rows}</ul></details>`;
 }

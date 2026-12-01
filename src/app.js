@@ -8,6 +8,7 @@ import { computeIndicators } from './indicators/index.js';
 import { analyzeSMC } from './smc/index.js';
 import { summarizeNews } from './analysis/newsImpact.js';
 import { buildSignal } from './analysis/signal.js';
+import { TradeTracker } from './analysis/tradeTracker.js';
 import { ChartManager } from './chart/chartManager.js';
 import { DrawingLayer } from './drawing/layer.js';
 import { initDrawToolbar } from './drawing/toolbar.js';
@@ -19,6 +20,7 @@ import { openSettings } from './ui/settingsPanel.js';
 import { initPWA } from './ui/pwa.js';
 import { initMobileNav } from './ui/mobileNav.js';
 
+const tracker = new TradeTracker();
 const state = {
   settings: loadSettings(),
   bars: [],
@@ -80,6 +82,23 @@ function recomputeSignal() {
     news: state.settings.news.enabled ? state.newsSummary : null,
     world: state.world.today ? digest(state.world.today) : null,
   });
+  // ติดตามไม้ล่าสุด: TP ขั้นบันได / Stop ตาม / ปิดแล้วรอสัญญาณใหม่
+  try {
+    const { event } = tracker.update(state.bars, state.signal, { tpStep: Number(state.settings.plan.tpStep) || 1 });
+    if (event) notifyTrade(event);
+  } catch (e) {
+    console.error('[trade]', e);
+  }
+}
+
+const TRADE_EVENT_TXT = { open: 'เปิดไม้ใหม่', tp: 'ถึง TP — เลื่อน Stop แล้ว', close: 'ปิดไม้แล้ว — รอสัญญาณใหม่' };
+function notifyTrade(event) {
+  const el = $('signalPanel');
+  el?.classList.remove('flash');
+  void el?.offsetWidth;
+  el?.classList.add('flash');
+  if (document.title) document.title = `${TRADE_EVENT_TXT[event]} · GoldSignal`;
+  setTimeout(() => (document.title = 'GoldSignal'), 8000);
 }
 
 // ---------------- แสดงผล ----------------
@@ -89,13 +108,20 @@ function renderSide() {
     settings: state.settings,
     news: state.newsSummary,
     smc: state.smc,
+    trade: tracker.active,
+    history: tracker.history,
+    price: state.bars.at(-1)?.close,
     onTogglePlan: (on) => {
       state.settings.plan.showLines = on;
       saveSettings(state.settings);
-      chart.setPlan(state.signal?.plan || null, state.settings.plan);
+      chart.setPlan(tracker.active, state.settings.plan);
+    },
+    onResetTrade: () => {
+      tracker.reset();
+      safeRenderSide();
     },
   });
-  chart.setPlan(state.signal?.plan || null, state.settings.plan);
+  chart.setPlan(tracker.active, state.settings.plan);
   renderSubLabels();
   renderSmcBadge();
 }
@@ -197,6 +223,7 @@ async function loadMarket(fit = true) {
   if (token !== state.loadToken) return;
   $('chartLoading').classList.add('hidden');
   state.bars = bars;
+  tracker.use(symbol, timeframe, offsetOf());
   try {
     recomputeAll();
   } catch (e) {
