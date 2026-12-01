@@ -337,3 +337,20 @@ body[data-side='world'] .side-news {
     display: none;
   }
 }
+
+/* ข่าวโลกบน PC: ทั้งแผงเลื่อนได้ (เดิมรายการข่าวถูกบีบจนสูง 0) */
+@media (min-width: 861px) {
+  .sidebar > .panel:first-child {
+    max-height: 50%;
+  }
+  .side-world {
+    overflow-y: auto;
+    padding-bottom: 0;
+  }
+  .side-world .news-list {
+    flex: none;
+    overflow: visible;
+    margin: 0;
+    padding: 0 0 14px;
+  }
+}

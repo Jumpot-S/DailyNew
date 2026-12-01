@@ -111,6 +111,8 @@ export class ChartManager {
   syncCrosshair() {
     for (const src of this.charts) {
       src.chart.subscribeCrosshairMove((param) => {
+        // ระหว่างกำลังใส่ข้อมูลใหม่ อย่าซิงค์ crosshair (กราฟย่อยอาจยังว่าง → ไลบรารีโยน "Value is null")
+        if (this.busy || !this.lastData) return;
         for (const dst of this.charts) {
           if (dst === src) continue;
           if (!param.time) {
@@ -126,8 +128,12 @@ export class ChartManager {
             if (dst.key === 'rsi') v = d.ind.rsi[idx];
             if (dst.key === 'stoch') v = d.ind.stoch.k[idx];
           }
-          if (v === null || v === undefined) dst.chart.clearCrosshairPosition();
-          else dst.chart.setCrosshairPosition(v, param.time, dst.series);
+          try {
+            if (v === null || v === undefined) dst.chart.clearCrosshairPosition();
+            else dst.chart.setCrosshairPosition(v, param.time, dst.series);
+          } catch {
+            /* กราฟย่อยยังไม่มีข้อมูลที่เวลานี้ */
+          }
         }
       });
     }
@@ -138,7 +144,11 @@ export class ChartManager {
       const d = this.lastData;
       if (!d) return;
       const idx = param.time ? d.timeIndex.get(param.time) : d.bars.length - 1;
-      this.renderLegend(idx ?? d.bars.length - 1);
+      try {
+        this.renderLegend(idx ?? d.bars.length - 1);
+      } catch {
+        /* ignore */
+      }
     });
   }
 
@@ -181,7 +191,22 @@ export class ChartManager {
     setLevels(this.stochK, this.stochLevels, settings.stoch.levels);
   }
 
-  setData({ bars, ind, smc, settings }, { fit = false } = {}) {
+  // ใส่ข้อมูลทั้งหมด — ถ้าไลบรารีวาดพลาด (เช่นตอนหน้าต่างเพิ่งเปิด) จะลองใหม่อัตโนมัติ ไม่ให้แอปค้าง
+  setData(payload, opts = {}) {
+    this.busy = true;
+    try {
+      this._setData(payload, opts);
+      this.renderErrors = 0;
+    } catch (e) {
+      console.error('[chart] setData failed, retrying', e);
+      this.renderErrors = (this.renderErrors || 0) + 1;
+      if (this.renderErrors <= 5) setTimeout(() => this.setData(payload, opts), 200 * this.renderErrors);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  _setData({ bars, ind, smc, settings }, { fit = false } = {}) {
     const timeIndex = new Map(bars.map((b, i) => [b.time, i]));
     this.lastData = { bars, ind, smc, settings, timeIndex };
     this.applyLayout(settings);
@@ -215,7 +240,17 @@ export class ChartManager {
   }
 
   // อัปเดตเฉพาะแท่งล่าสุด (ระหว่าง tick)
-  updateLast({ bars, ind, smc, settings }) {
+  updateLast(payload) {
+    if (this.busy) return;
+    try {
+      this._updateLast(payload);
+    } catch (e) {
+      console.error('[chart] update failed, full redraw', e);
+      this.setData(payload);
+    }
+  }
+
+  _updateLast({ bars, ind, smc, settings }) {
     const timeIndex = this.lastData?.timeIndex || new Map();
     const i = bars.length - 1;
     timeIndex.set(bars[i].time, i);

@@ -86,6 +86,14 @@ function renderSide() {
   renderSmcBadge();
 }
 
+function safeRenderSide() {
+  try {
+    renderSide();
+  } catch (e) {
+    console.error('[app] renderSide failed', e);
+  }
+}
+
 function renderNewsPanel() {
   renderNews(panels.news, {
     news: state.newsSummary,
@@ -150,27 +158,39 @@ async function loadMarket(fit = true) {
     state.ind = null;
     state.smc = null;
     state.signal = null;
-    chart.clear();
+    try {
+      chart.clear();
+    } catch (e) {
+      console.error('[chart] clear failed', e);
+    }
     $('chartLoading').classList.remove('hidden');
   }
+  let bars;
   try {
     const off = offsetOf();
-    const bars = (await fetchKlines(symbol, timeframe, candles)).map((b) => shiftBar(b, off));
-    if (token !== state.loadToken) return;
-    $('chartLoading').classList.add('hidden');
-    state.bars = bars;
-    recomputeAll();
-    chart.setData({ bars, ind: state.ind, smc: state.smc, settings: state.settings }, { fit });
-    updateTicker(bars);
-    renderSide();
-    startStream(token);
+    bars = (await fetchKlines(symbol, timeframe, candles)).map((b) => shiftBar(b, off));
   } catch (e) {
     if (token !== state.loadToken) return;
     $('chartLoading').classList.add('hidden');
     setStatus('error', 'โหลดราคาไม่ได้');
     const alt = symbol !== 'PAXGUSDT' && symbol.startsWith('XAU') ? { id: 'PAXGUSDT', label: 'PAXG' } : null;
     showChartError(`${e.message}<br/><small>ตรวจสอบอินเทอร์เน็ต หรือลองเปลี่ยนสินทรัพย์</small>`, alt);
+    return;
   }
+
+  // วาดกราฟ (แยกจากการโหลด: ถ้าวาดพลาดจะไม่ขึ้นว่า "โหลดราคาไม่ได้" แต่ลองวาดใหม่เอง)
+  if (token !== state.loadToken) return;
+  $('chartLoading').classList.add('hidden');
+  state.bars = bars;
+  try {
+    recomputeAll();
+  } catch (e) {
+    console.error('[app] compute failed', e);
+  }
+  chart.setData({ bars, ind: state.ind, smc: state.smc, settings: state.settings }, { fit });
+  updateTicker(bars);
+  safeRenderSide();
+  startStream(token);
 }
 
 let renderTimer = null;
@@ -199,7 +219,7 @@ function startStream(token) {
         state.smc = analyzeSMC(bars, state.ind.atr, state.settings.smc);
         recomputeSignal();
         chart.setData({ bars, ind: state.ind, smc: state.smc, settings: state.settings });
-        renderSide();
+        safeRenderSide();
       } else {
         chart.updateLast({ bars, ind: state.ind, settings: state.settings });
         // อัปเดตแผงสัญญาณไม่เกินวินาทีละครั้ง
@@ -207,7 +227,7 @@ function startStream(token) {
           renderTimer = setTimeout(() => {
             renderTimer = null;
             recomputeSignal();
-            renderSide();
+            safeRenderSide();
           }, 1000);
         }
       }
@@ -233,7 +253,7 @@ async function refreshNews() {
   recomputeNews();
   recomputeSignal();
   renderNewsPanel();
-  renderSide();
+  safeRenderSide();
 }
 
 // ---------------- ข่าวเศรษฐกิจโลก ----------------
@@ -279,7 +299,7 @@ async function refreshWorld() {
     }
     w.error = '';
     recomputeSignal();
-    renderSide();
+    safeRenderSide();
   } catch (e) {
     w.error = e.message;
   }
@@ -301,7 +321,7 @@ function applySettings(next) {
   recomputeNews();
   recomputeAll();
   if (state.bars.length) chart.setData({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings });
-  renderSide();
+  safeRenderSide();
   renderNewsPanel();
 }
 
@@ -344,7 +364,7 @@ setInterval(() => {
   recomputeNews();
   recomputeSignal();
   renderNewsPanel();
-  renderSide();
+  safeRenderSide();
 }, 60 * 1000);
 
 // กลับมาที่แท็บ → รีเฟรชถ้าหายไปนาน
