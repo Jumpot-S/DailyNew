@@ -1,5 +1,5 @@
 // Service Worker: แคชไฟล์แอปเพื่อเปิดได้เร็ว/ออฟไลน์ (ราคาและข่าวยังต้องใช้เน็ต)
-const VERSION = 'v1.2.1';
+const VERSION = 'v1.3.0';
 const SHELL_CACHE = `goldchart-shell-${VERSION}`;
 const RUNTIME_CACHE = `goldchart-runtime-${VERSION}`;
 
@@ -40,6 +40,10 @@ const SHELL = [
   './src/ui/pwa.js',
   './src/ui/mobileNav.js',
   './src/ui/worldPanel.js',
+  './src/drawing/layer.js',
+  './src/drawing/toolbar.js',
+  './src/drawing/store.js',
+  './src/drawing/geometry.js',
   './src/data/worldNews.js',
   './src/vendor/lightweight-charts/lightweight-charts.standalone.production.mjs',
 ];

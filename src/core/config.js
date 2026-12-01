@@ -59,9 +59,15 @@ export const DEFAULT_SETTINGS = {
     { enabled: true, type: 'SMA', period: 200, source: 'close', color: '#f5f5f4', width: 2 },
     { enabled: true, type: 'SMMA', period: 13, source: 'close', color: '#4ade80', width: 1 },
   ],
-  macd: { enabled: true, fast: 12, slow: 26, signal: 9, levels: { show: true, values: '0', color: '#8b93a7', style: 'dashed' } },
+  macd: {
+    enabled: true, fast: 12, slow: 26, signal: 9,
+    lines: { macd: true, signal: true, hist: true, macdColor: '#38bdf8', signalColor: '#fb923c' },
+    levels: { show: true, values: '0', color: '#8b93a7', style: 'dashed' } },
   rsi: { enabled: true, period: 14, overbought: 70, oversold: 30, levels: { show: true, values: '70,50,30', color: '#8b93a7', style: 'dashed' } },
-  stoch: { enabled: true, k: 14, kSmooth: 3, d: 3, overbought: 80, oversold: 20, levels: { show: true, values: '80,20', color: '#8b93a7', style: 'dashed' } },
+  stoch: {
+    enabled: true, k: 14, kSmooth: 3, d: 3, overbought: 80, oversold: 20,
+    lines: { k: true, d: true, kColor: '#38bdf8', dColor: '#f472b6' },
+    levels: { show: true, values: '80,20', color: '#8b93a7', style: 'dashed' } },
   smc: {
     enabled: true,
     swingLength: 5,
@@ -73,6 +79,8 @@ export const DEFAULT_SETTINGS = {
     maxZones: 4,
   },
   // เส้น Entry / TP / SL ที่ระบบแนะนำ
+  // เครื่องมือวาด (เส้นเทรนด์ แนวนอน แนวตั้ง Fibo กล่อง)
+  drawing: { showToolbar: true, magnet: true },
   plan: { showLines: true, showEntry: true, showTP: true, showSL: true },
   // ปรับราคาให้ตรงกับโบรกของคุณ (+/- ดอลลาร์) แยกตามสินทรัพย์
   priceOffset: {},

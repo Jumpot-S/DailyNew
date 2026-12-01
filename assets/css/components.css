@@ -719,7 +719,7 @@ input[type='color'] {
   user-select: none;
 }
 
-.switch input {
+.switch input[type='checkbox'] {
   appearance: none;
   position: relative;
   width: 34px;
@@ -731,7 +731,7 @@ input[type='color'] {
   flex: none;
 }
 
-.switch input::after {
+.switch input[type='checkbox']::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -743,11 +743,11 @@ input[type='color'] {
   transition: transform 0.2s;
 }
 
-.switch input:checked {
+.switch input[type='checkbox']:checked {
   background: var(--gold);
 }
 
-.switch input:checked::after {
+.switch input[type='checkbox']:checked::after {
   transform: translateX(14px);
   background: #1a1305;
 }
@@ -808,17 +808,17 @@ input[type='color'] {
   gap: 6px;
 }
 
-.switch.sm input {
+.switch.sm input[type='checkbox'] {
   width: 28px;
   height: 16px;
 }
 
-.switch.sm input::after {
+.switch.sm input[type='checkbox']::after {
   width: 10px;
   height: 10px;
 }
 
-.switch.sm input:checked::after {
+.switch.sm input[type='checkbox']:checked::after {
   transform: translateX(12px);
 }
 
@@ -1070,4 +1070,119 @@ input[type='color'] {
     border-bottom: 0;
   }
   .ma-head > :nth-child(4) { display: none; }
+}
+
+.line-toggles {
+  margin-top: 8px;
+}
+
+.line-toggles input[type='color'] {
+  width: 26px;
+  height: 22px;
+  padding: 1px;
+  margin-left: 2px;
+}
+
+/* ===== Drawing tools ===== */
+.draw-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.draw-layer.active {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.draw-toolbar {
+  position: absolute;
+  top: 52px;
+  left: 6px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(18, 22, 30, 0.92);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.dt-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dt-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--text-dim);
+}
+
+.dt-btn:hover:not(:disabled) {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.dt-btn.on {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.dt-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dt-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.dt-sep {
+  height: 1px;
+  margin: 2px 4px;
+  background: var(--line-2);
+}
+
+.dt-color {
+  cursor: pointer;
+}
+
+.dt-color input {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.dt-color input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.dt-color input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
+@media (max-width: 860px) {
+  .draw-toolbar {
+    top: 40px;
+    left: 4px;
+  }
+  .dt-btn {
+    width: 32px;
+    height: 32px;
+  }
 }

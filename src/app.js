@@ -9,6 +9,8 @@ import { analyzeSMC } from './smc/index.js';
 import { summarizeNews } from './analysis/newsImpact.js';
 import { buildSignal } from './analysis/signal.js';
 import { ChartManager } from './chart/chartManager.js';
+import { DrawingLayer } from './drawing/layer.js';
+import { initDrawToolbar } from './drawing/toolbar.js';
 import { initToolbar, updateTicker, resetTicker, setStatus } from './ui/toolbar.js';
 import { renderSignal } from './ui/signalPanel.js';
 import { renderNews } from './ui/newsPanel.js';
@@ -41,6 +43,18 @@ const chart = new ChartManager({
   stoch: $('paneStoch'),
   legend: $('legend'),
 });
+
+// ---------------- เครื่องมือวาด ----------------
+let drawBar = null;
+const drawLayer = new DrawingLayer($('paneMain'), chart.main, chart.candles, { onChange: () => drawBar?.sync() });
+drawLayer.magnet = state.settings.drawing.magnet;
+drawLayer.setSymbol(state.settings.symbol);
+drawBar = initDrawToolbar($('paneMain'), drawLayer, {
+  settings: () => state.settings,
+  onSettings: () => saveSettings(state.settings),
+});
+drawBar.setVisible(state.settings.drawing.showToolbar);
+drawBar.sync();
 
 // ---------------- คำนวณ ----------------
 function recomputeAll() {
@@ -160,6 +174,7 @@ async function loadMarket(fit = true) {
     state.signal = null;
     try {
       chart.clear();
+      drawLayer.setBars([]);
     } catch (e) {
       console.error('[chart] clear failed', e);
     }
@@ -188,6 +203,8 @@ async function loadMarket(fit = true) {
     console.error('[app] compute failed', e);
   }
   chart.setData({ bars, ind: state.ind, smc: state.smc, settings: state.settings }, { fit });
+  drawLayer.setSymbol(symbol);
+  drawLayer.setBars(bars);
   updateTicker(bars);
   safeRenderSide();
   startStream(token);
@@ -219,6 +236,7 @@ function startStream(token) {
         state.smc = analyzeSMC(bars, state.ind.atr, state.settings.smc);
         recomputeSignal();
         chart.setData({ bars, ind: state.ind, smc: state.smc, settings: state.settings });
+        drawLayer.setBars(bars);
         safeRenderSide();
       } else {
         chart.updateLast({ bars, ind: state.ind, settings: state.settings });
@@ -314,6 +332,9 @@ function applySettings(next) {
     (Number(next.priceOffset?.[next.symbol]) || 0) !== offsetOf();
   state.settings = next;
   saveSettings(next);
+  drawLayer.magnet = next.drawing.magnet;
+  drawBar.setVisible(next.drawing.showToolbar);
+  drawBar.sync();
   if (marketChanged) {
     loadMarket(true);
     return;

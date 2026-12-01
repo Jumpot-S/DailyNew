@@ -174,6 +174,15 @@ export class ChartManager {
   }
 
   applyLayout(settings) {
+    // เปิด/ปิดเส้นแต่ละเส้นใน MACD และ Stochastic + สี
+    const ml = settings.macd.lines || {};
+    this.macdLine.applyOptions({ visible: ml.macd !== false, color: ml.macdColor || '#38bdf8' });
+    this.macdSignal.applyOptions({ visible: ml.signal !== false, color: ml.signalColor || '#fb923c' });
+    this.macdHist.applyOptions({ visible: ml.hist !== false });
+    const sl = settings.stoch.lines || {};
+    this.stochK.applyOptions({ visible: sl.k !== false, color: sl.kColor || '#38bdf8' });
+    this.stochD.applyOptions({ visible: sl.d !== false, color: sl.dColor || '#f472b6' });
+
     const show = { macd: settings.macd.enabled, rsi: settings.rsi.enabled, stoch: settings.stoch.enabled };
     for (const k of ['macd', 'rsi', 'stoch']) this.els[k].parentElement.classList.toggle('hidden', !show[k]);
     const visible = ['main', ...['macd', 'rsi', 'stoch'].filter((k) => show[k])];

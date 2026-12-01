@@ -58,6 +58,11 @@ export function openSettings(settings, onSave) {
             ${num('macd.slow', 'Slow EMA', s.macd.slow)}
             ${num('macd.signal', 'Signal', s.macd.signal)}
           </div>
+          <div class="toggles line-toggles">
+            <label class="switch">${'<input type="checkbox" data-path="macd.lines.macd" ' + (s.macd.lines.macd ? 'checked' : '') + '/>'} เส้น MACD <input type="color" data-path="macd.lines.macdColor" value="${s.macd.lines.macdColor}" aria-label="สีเส้น MACD"/></label>
+            <label class="switch">${'<input type="checkbox" data-path="macd.lines.signal" ' + (s.macd.lines.signal ? 'checked' : '') + '/>'} เส้น Signal <input type="color" data-path="macd.lines.signalColor" value="${s.macd.lines.signalColor}" aria-label="สีเส้น Signal"/></label>
+            ${sw('macd.lines.hist', 'Histogram', s.macd.lines.hist)}
+          </div>
           ${levelsRow('macd', s.macd.levels)}
         </div>
 
@@ -80,7 +85,19 @@ export function openSettings(settings, onSave) {
             ${num('stoch.overbought', 'Overbought', s.stoch.overbought, 50, 100)}
             ${num('stoch.oversold', 'Oversold', s.stoch.oversold, 0, 50)}
           </div>
+          <div class="toggles line-toggles">
+            <label class="switch">${'<input type="checkbox" data-path="stoch.lines.k" ' + (s.stoch.lines.k ? 'checked' : '') + '/>'} เส้น %K <input type="color" data-path="stoch.lines.kColor" value="${s.stoch.lines.kColor}" aria-label="สีเส้น %K"/></label>
+            <label class="switch">${'<input type="checkbox" data-path="stoch.lines.d" ' + (s.stoch.lines.d ? 'checked' : '') + '/>'} เส้น %D <input type="color" data-path="stoch.lines.dColor" value="${s.stoch.lines.dColor}" aria-label="สีเส้น %D"/></label>
+          </div>
           ${levelsRow('stoch', s.stoch.levels)}
+        </div>
+
+        <div class="fieldset">
+          <h3>เครื่องมือวาด</h3>
+          <div class="toggles">
+            ${sw('drawing.showToolbar', 'แสดงกล่องเครื่องมือบนกราฟ', s.drawing.showToolbar)}
+            ${sw('drawing.magnet', 'แม่เหล็ก (ดูดเข้าราคา O/H/L/C)', s.drawing.magnet)}
+          </div>
         </div>
 
         <div class="fieldset">
