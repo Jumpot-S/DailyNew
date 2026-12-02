@@ -30,10 +30,12 @@ function saveAll(all) {
 /** ราคาของ TP ขั้นที่ n (n=0 คือ Entry) */
 export const tpPrice = (t, n) => t.entry + t.dir * n * t.step;
 
-export const stopPrice = (t) => (t.reached > 0 ? tpPrice(t, t.reached - 1) : t.sl);
+/** ถึง TP1 แล้ว Stop อยู่เหนือ Entry เล็กน้อย (10% ของระยะ Entry→TP1) เพื่อไม่ให้ปิดเสมอตัวแล้วเสียค่าสเปรด */
+export const BE_FRAC = 0.1;
+export const stopPrice = (t) => (t.reached === 0 ? t.sl : t.reached === 1 ? t.entry + t.dir * BE_FRAC * t.step : tpPrice(t, t.reached - 1));
 
 /** ผลไม้ที่ปิดแล้ว เป็นจำนวน R (ระยะ SL) */
-const resultR = (t) => (t.reached > 0 ? ((t.reached - 1) * t.step) / t.risk : -1);
+const resultR = (t) => (t.reached === 0 ? -1 : ((stopPrice(t) - t.entry) * t.dir) / t.risk);
 
 export class TradeTracker {
   constructor() {

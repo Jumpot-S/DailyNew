@@ -1,5 +1,6 @@
 // แผงสรุปสัญญาณ Buy / Sell
 import { VERDICT_TEXT } from '../analysis/signal.js';
+import { stopPrice } from '../analysis/tradeTracker.js';
 import { fmtPrice, escapeHtml, fmtDateTime } from '../core/format.js';
 import { SYMBOLS, TIMEFRAMES } from '../core/config.js';
 
@@ -61,20 +62,27 @@ function renderTrade({ trade, history, price, d, settings, verdict }) {
     const vDir = verdict === 'NEUTRAL' ? 0 : verdict.includes('BUY') ? 1 : -1;
     let msg = 'รอสัญญาณ BUY / SELL เพื่อเปิดไม้ใหม่';
     if (last && vDir !== 0 && vDir === last.dir) msg = `ปิดไม้ ${last.dir > 0 ? 'BUY' : 'SELL'} ไปแล้ว · รอสัญญาณรอบใหม่ (ให้สัญญาณกลับเป็น "รอ" หรือกลับทิศก่อน)`;
-    return `${head('ไม้ล่าสุด')}<div class="trade-card idle"><div class="trade-status">⏳ ${msg}</div></div>${hist}`;
+    const lastCard = last
+      ? `<div class="trade-last ${last.r > 0 ? 'win' : last.r < 0 ? 'loss' : ''}">
+          <div class="trade-top"><span class="trade-dir">${last.dir > 0 ? 'BUY' : 'SELL'} ปิดแล้ว</span><b class="${last.r >= 0 ? 'up' : 'down'}">${last.r >= 0 ? '+' : ''}${last.r.toFixed(2)}R</b></div>
+          <div class="trade-status">${resultText(last)}</div>
+          <div class="trade-status">Entry ${fmtPrice(last.entry, d)} → ออกที่ ${fmtPrice(last.exit, d)}${last.reached ? ` · สูงสุดถึง TP${last.reached}` : ''}</div>
+        </div>`
+      : '';
+    return `${head('ไม้ล่าสุด')}${lastCard}<div class="trade-card idle"><div class="trade-status">⏳ ${msg}</div></div>${hist}`;
   }
 
   const t = trade;
   const isBuy = t.dir > 0;
   const tp = (n) => t.entry + t.dir * n * t.step;
-  const stop = t.reached > 0 ? tp(t.reached - 1) : t.sl;
+  const stop = stopPrice(t);
   const pnl = price != null ? (price - t.entry) * t.dir : 0;
   const pnlR = pnl / t.risk;
-  const stopTxt = t.reached === 0 ? 'SL' : t.reached === 1 ? 'Stop (กันทุน)' : `Stop (ล็อก TP${t.reached - 1})`;
+  const stopTxt = t.reached === 0 ? 'SL' : t.reached === 1 ? 'Stop (กันทุน +10%)' : `Stop (ล็อก TP${t.reached - 1})`;
   const status =
     t.reached === 0
       ? 'เปิดไม้แล้ว · รอถึง TP1'
-      : `ถึง TP${t.reached} แล้ว ✓ · เลื่อน Stop มาที่ ${t.reached === 1 ? 'Entry (กันทุน)' : 'TP' + (t.reached - 1)} · ลุ้น TP${t.reached + 1}`;
+      : `ถึง TP${t.reached} แล้ว ✓ · เลื่อน Stop มาที่ ${t.reached === 1 ? 'Entry +10% ไปทาง TP1' : 'TP' + (t.reached - 1)} · ลุ้น TP${t.reached + 1}`;
   const steps = Array.from({ length: Math.max(3, t.reached + 2) }, (_, i) => i + 1)
     .map((n) => `<div class="tp-step ${n <= t.reached ? 'hit' : n === t.reached + 1 ? 'next' : ''}"><span>TP${n}${n <= t.reached ? ' ✓' : ''}</span><b>${fmtPrice(tp(n), d)}</b></div>`)
     .join('');
@@ -97,16 +105,19 @@ function renderTrade({ trade, history, price, d, settings, verdict }) {
     </div>${hist}`;
 }
 
+const resultText = (h) =>
+  h.reached === 0 ? '❌ โดน SL' : h.reached === 1 ? '🛡 ถึง TP1 → โดน Stop (กันทุน +10%)' : `✅ ถึง TP${h.reached} → โดน Stop ที่ TP${h.reached - 1}`;
+
 function renderHistory(history, d) {
   if (!history.length) return '';
   const rows = history
     .slice(0, 5)
     .map((h) => {
-      const res = h.reached === 0 ? 'SL' : h.reached === 1 ? 'TP1 → กันทุน' : `TP${h.reached} → ปิดที่ TP${h.reached - 1}`;
+      const res = resultText(h);
       const cls = h.r > 0 ? 'up' : h.r < 0 ? 'down' : '';
       return `<li><span class="${h.dir > 0 ? 'up' : 'down'}">${h.dir > 0 ? 'BUY' : 'SELL'}</span>
         <span>${fmtPrice(h.entry, d)} → ${fmtPrice(h.exit, d)}</span><span>${res}</span>
-        <b class="${cls}">${h.r > 0 ? '+' : ''}${h.r.toFixed(1)}R</b><small>${fmtDateTime(h.closeWall)}</small></li>`;
+        <b class="${cls}">${h.r > 0 ? '+' : ''}${h.r.toFixed(2)}R</b><small>${fmtDateTime(h.closeWall)}</small></li>`;
     })
     .join('');
   return `<details class="trade-hist"><summary>ไม้ที่ปิดแล้ว (${history.length})</summary><ul>${rows}</ul></details>`;

@@ -4,6 +4,7 @@ import { baseChartOptions, palette } from './theme.js';
 import { SmcOverlay } from './smcOverlay.js';
 import { fmtPrice } from '../core/format.js';
 import { MA_TYPES, PRICE_SOURCES } from '../core/config.js';
+import { stopPrice } from '../analysis/tradeTracker.js';
 
 export const maLabel = (m) =>
   `${MA_TYPES.find((t) => t.id === m.type)?.short || m.type}${m.period}${m.source && m.source !== 'close' ? `(${PRICE_SOURCES.find((p) => p.id === m.source)?.short || m.source})` : ''}`;
@@ -298,7 +299,7 @@ export class ChartManager {
     }
     if (opts.showSL) {
       if (trade.reached === 0) add(trade.sl, '#ef4444', `SL ${Math.abs(trade.entry - trade.sl).toFixed(d)}`, LineStyle.Solid, 2);
-      else add(tp(trade.reached - 1), '#f97316', trade.reached === 1 ? 'Stop กันทุน' : `Stop @TP${trade.reached - 1}`, LineStyle.Solid, 2);
+      else add(stopPrice(trade), '#f97316', trade.reached === 1 ? 'Stop +10%' : `Stop @TP${trade.reached - 1}`, LineStyle.Solid, 2);
     }
   }
 

@@ -160,9 +160,7 @@ function renderSmcBadge() {
     return;
   }
   const t = smc.trend > 0 ? '<span style="color:var(--up)">SMC ▲ Bullish</span>' : smc.trend < 0 ? '<span style="color:var(--down)">SMC ▼ Bearish</span>' : '<span>SMC —</span>';
-  const ev = smc.lastEvent ? `<span>${smc.lastEvent.type} ${smc.lastEvent.dir > 0 ? '↑' : '↓'}</span>` : '';
-  const pd = smc.premiumDiscount ? `<span>${smc.premiumDiscount.zone.toUpperCase()}</span>` : '';
-  el.innerHTML = t + ev + pd;
+  el.innerHTML = t;
 }
 
 function showChartError(msg, alt) {

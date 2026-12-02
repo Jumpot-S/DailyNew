@@ -1212,3 +1212,6 @@ input[type='color'] {
 .trade-hist li small{grid-column:2 / -1;color:var(--text-mute)}
 #signalPanel.flash{animation:tflash 1.2s ease}
 @keyframes tflash{0%{box-shadow:inset 0 0 0 2px var(--gold)}100%{box-shadow:inset 0 0 0 2px transparent}}
+.trade-last{margin-top:6px;padding:10px;border-radius:var(--radius-sm);background:var(--panel);border:1px solid var(--line)}
+.trade-last.win{border-color:rgba(34,197,94,.45)}.trade-last.loss{border-color:rgba(239,68,68,.45)}
+.trade-last+.trade-card.idle{margin-top:6px;padding:8px 10px}
