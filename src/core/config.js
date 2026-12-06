@@ -61,7 +61,7 @@ export const DEFAULT_SETTINGS = {
   ],
   // Alligator (Bill Williams): 3 เส้น MA ที่เลื่อนไปข้างหน้า (shift)
   alligator: {
-    enabled: false, type: 'SMMA', source: 'hl2', width: 1,
+    enabled: false, placement: 'own', type: 'SMMA', source: 'hl2', width: 1, // placement: main | macd | rsi | stoch | own
     jaws: { period: 13, shift: 8, color: '#3b82f6' },
     teeth: { period: 8, shift: 5, color: '#ef4444' },
     lips: { period: 5, shift: 3, color: '#22c55e' },

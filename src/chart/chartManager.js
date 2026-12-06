@@ -83,7 +83,20 @@ export class ChartManager {
 
     // ---------- Alligator (แยกกราฟย่อยด้านล่าง) ----------
     this.gatorChart = createChart(els.gator, baseChartOptions({ showTime: false }));
-    this.gator = ['jaws', 'teeth', 'lips'].map(() => this.gatorChart.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: true }));
+    // Alligator วางได้ 5 ที่: กราฟหลัก / MACD / RSI / Stochastic / กราฟย่อยแยก
+    // บนกราฟย่อยที่ไม่ใช่ของตัวเอง จะใช้แกนราคาด้านซ้ายแยกต่างหาก (ไม่ปนกับสเกลของ indicator นั้น)
+    const mk = (chart, scaleId) =>
+      ['jaws', 'teeth', 'lips'].map(() =>
+        chart.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: scaleId !== 'right' || chart === this.gatorChart, crosshairMarkerVisible: false, visible: false, ...(scaleId ? { priceScaleId: scaleId } : {}) }),
+      );
+    this.gatorSets = {
+      main: mk(this.main),
+      macd: mk(this.macdChart, 'left'),
+      rsi: mk(this.rsiChart, 'left'),
+      stoch: mk(this.stochChart, 'left'),
+      own: mk(this.gatorChart),
+    };
+    this.gator = this.gatorSets.own;
 
     for (const c of [this.rsiChart, this.stochChart, this.gatorChart]) {
       c.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.08, bottom: 0.08 } });
@@ -170,6 +183,10 @@ export class ChartManager {
       .map((m, i) => (m.enabled && d.ind.ma[i] && d.ind.ma[i][idx] !== null ? `<span style="color:${m.color}">${maLabel(m)} ${fmtPrice(d.ind.ma[i][idx])}</span>` : ''))
       .filter(Boolean)
       .join('');
+    const al = d.settings.alligator;
+    const gator = al?.enabled && al.placement === 'main' && d.ind.alligator
+      ? ['jaws', 'teeth', 'lips'].map((k) => (d.ind.alligator[k][idx] != null ? `<span style="color:${al[k].color}">${k[0].toUpperCase() + k.slice(1)} ${fmtPrice(d.ind.alligator[k][idx])}</span>` : '')).join('')
+      : '';
     this.els.legend.innerHTML = `
       <div class="lg-ohlc">
         <span>O <b class="${cls}">${fmtPrice(b.open)}</b></span>
@@ -177,7 +194,7 @@ export class ChartManager {
         <span>L <b class="${cls}">${fmtPrice(b.low)}</b></span>
         <span>C <b class="${cls}">${fmtPrice(b.close)}</b></span>
       </div>
-      <div class="lg-ma">${mas}</div>`;
+      <div class="lg-ma">${mas}${gator}</div>`;
   }
 
   applyLayout(settings) {
@@ -190,16 +207,21 @@ export class ChartManager {
     this.stochK.applyOptions({ visible: sl.k !== false, color: sl.kColor || '#38bdf8' });
     this.stochD.applyOptions({ visible: sl.d !== false, color: sl.dColor || '#f472b6' });
 
-    const show = { macd: settings.macd.enabled, rsi: settings.rsi.enabled, stoch: settings.stoch.enabled, gator: !!settings.alligator?.enabled };
+    const al = settings.alligator;
+    const place = al?.enabled ? al.placement || 'own' : null;
+    const show = { macd: settings.macd.enabled, rsi: settings.rsi.enabled, stoch: settings.stoch.enabled, gator: place === 'own' };
     for (const k of ['macd', 'rsi', 'stoch', 'gator']) this.els[k].parentElement.classList.toggle('hidden', !show[k]);
     const visible = ['main', ...['macd', 'rsi', 'stoch', 'gator'].filter((k) => show[k])];
     const lastKey = visible[visible.length - 1];
     for (const c of this.charts) c.chart.timeScale().applyOptions({ visible: c.key === lastKey });
 
-    const al = settings.alligator;
-    ['jaws', 'teeth', 'lips'].forEach((k, i) =>
-      this.gator[i].applyOptions({ visible: !!al?.enabled, color: al?.[k]?.color, lineWidth: al?.width || 1 }),
-    );
+    for (const [pl, set] of Object.entries(this.gatorSets)) {
+      ['jaws', 'teeth', 'lips'].forEach((k, i) => set[i].applyOptions({ visible: place === pl, color: al?.[k]?.color, lineWidth: al?.width || 1 }));
+    }
+    // แกนซ้ายแสดงเฉพาะกราฟย่อยที่มี Alligator ซ้อนอยู่
+    for (const [key, ch] of [['macd', this.macdChart], ['rsi', this.rsiChart], ['stoch', this.stochChart]]) {
+      ch.applyOptions({ leftPriceScale: { visible: place === key, borderVisible: false } });
+    }
     settings.ma.forEach((m, i) => {
       this.maSeries[i].applyOptions({ color: m.color, lineWidth: m.width || 1, visible: !!m.enabled, title: '' });
     });
@@ -239,7 +261,10 @@ export class ChartManager {
       this.maSeries[i].setData(bars.map((_, j) => pt(bars, m.enabled ? ind.ma[i] : null, j)));
     });
 
-    ['jaws', 'teeth', 'lips'].forEach((k, n) => this.gator[n].setData(bars.map((_, j) => pt(bars, ind.alligator?.[k], j))));
+    const place = settings.alligator?.enabled ? settings.alligator.placement || 'own' : null;
+    for (const set of Object.values(this.gatorSets)) {
+      ['jaws', 'teeth', 'lips'].forEach((k, n) => set[n].setData(bars.map((_, j) => pt(bars, place ? ind.alligator?.[k] : null, j))));
+    }
     this.macdLine.setData(bars.map((_, i) => pt(bars, ind.macd.macd, i)));
     this.macdSignal.setData(bars.map((_, i) => pt(bars, ind.macd.signal, i)));
     this.macdHist.setData(bars.map((_, i) => this.histPoint(bars, ind.macd.hist, i)));
@@ -279,7 +304,8 @@ export class ChartManager {
     const b = bars[i];
     this.candles.update({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close });
     settings.ma.forEach((m, k) => this.maSeries[k].update(pt(bars, m.enabled ? ind.ma[k] : null, i)));
-    ['jaws', 'teeth', 'lips'].forEach((k, n) => this.gator[n].update(pt(bars, ind.alligator?.[k], i)));
+    const place = settings.alligator?.enabled ? settings.alligator.placement || 'own' : null;
+    for (const set of Object.values(this.gatorSets)) ['jaws', 'teeth', 'lips'].forEach((k, n) => set[n].update(pt(bars, place ? ind.alligator?.[k] : null, i)));
     this.macdLine.update(pt(bars, ind.macd.macd, i));
     this.macdSignal.update(pt(bars, ind.macd.signal, i));
     this.macdHist.update(this.histPoint(bars, ind.macd.hist, i));
@@ -333,7 +359,7 @@ export class ChartManager {
     this.setPlan(null);
     this.candles.setData([]);
     this.maSeries.forEach((s) => s.setData([]));
-    this.gator.forEach((s) => s.setData([]));
+    Object.values(this.gatorSets).forEach((set) => set.forEach((s) => s.setData([])));
     [this.macdLine, this.macdSignal, this.macdHist, this.rsiLine, this.stochK, this.stochD].forEach((s) => s.setData([]));
     this.overlay.set(null, null, 0);
     if (this.els.legend) this.els.legend.innerHTML = '';

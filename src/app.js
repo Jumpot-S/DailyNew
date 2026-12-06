@@ -150,11 +150,16 @@ function renderSubLabels() {
   const L = (a) => a[a.length - 1];
   $('lblMacd').textContent = `(${settings.macd.fast},${settings.macd.slow},${settings.macd.signal}) ${fmtNum(L(ind.macd.macd), 2)} / ${fmtNum(L(ind.macd.signal), 2)}`;
   $('lblRsi').textContent = `(${settings.rsi.period}) ${fmtNum(L(ind.rsi))}`;
+  $('lblStoch').textContent = `(${settings.stoch.k},${settings.stoch.kSmooth},${settings.stoch.d}) ${fmtNum(L(ind.stoch.k))} / ${fmtNum(L(ind.stoch.d))}`;
   const ag = settings.alligator;
-  $('lblGator').innerHTML = ag?.enabled && ind.alligator
+  const gHtml = ag?.enabled && ind.alligator
     ? ['jaws', 'teeth', 'lips'].map((k) => `<span style="color:${ag[k].color}">${ag[k].period}/${ag[k].shift} ${fmtNum(L(ind.alligator[k]), 2)}</span>`).join(' ')
     : '';
-  $('lblStoch').textContent = `(${settings.stoch.k},${settings.stoch.kSmooth},${settings.stoch.d}) ${fmtNum(L(ind.stoch.k))} / ${fmtNum(L(ind.stoch.d))}`;
+  const place = ag?.enabled ? ag.placement || 'own' : '';
+  const lbl = { own: 'lblGator', macd: 'lblMacd', rsi: 'lblRsi', stoch: 'lblStoch' };
+  $('lblGator').innerHTML = place === 'own' ? gHtml : '';
+  // วางบนกราฟย่อยอื่น → ต่อท้ายป้ายของกราฟนั้น · วางบนกราฟหลัก → ป้ายอยู่ที่ legend ด้านบน
+  if (place && place !== 'own' && place !== 'main') $(lbl[place]).insertAdjacentHTML('beforeend', ` · <i style="font-style:normal">Alligator</i> ${gHtml}`);
 }
 
 function renderSmcBadge() {

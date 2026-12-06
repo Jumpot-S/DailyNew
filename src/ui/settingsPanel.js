@@ -60,11 +60,13 @@ export function openSettings(settings, onSave) {
               <label class="field">สี<input type="color" data-path="alligator.${k}.color" value="${s.alligator[k].color}"/></label></div>`)
             .join('')}
           <div class="grid-fields">
+            <label class="field">แสดงที่<select class="input" data-path="alligator.placement">${[['main', 'กราฟหลัก (ซ้อนบนแท่งเทียน)'], ['macd', 'ร่วมกับ MACD'], ['rsi', 'ร่วมกับ RSI'], ['stoch', 'ร่วมกับ Stochastic'], ['own', 'แยกเป็นกราฟย่อยใหม่']]
+              .map(([v, l]) => `<option value="${v}" ${v === (s.alligator.placement || 'own') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <label class="field">วิธีการ<select class="input" data-path="alligator.type">${MA_TYPES.map((t) => `<option value="${t.id}" ${t.id === s.alligator.type ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
             <label class="field">ใช้กับ<select class="input" data-path="alligator.source">${PRICE_SOURCES.map((t) => `<option value="${t.id}" ${t.id === s.alligator.source ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
             <label class="field">ความหนา<select class="input" data-path="alligator.width">${[1, 2, 3].map((w) => `<option value="${w}" ${w === s.alligator.width ? 'selected' : ''}>${w}px</option>`).join('')}</select></label>
           </div>
-          <p class="hint">ค่ามาตรฐาน Bill Williams: 13/8, 8/5, 5/3 · SMMA · Median Price (HL/2) — เส้นถูกเลื่อนไปข้างหน้าตาม Shift (แสดงถึงแท่งล่าสุด)</p>
+          <p class="hint">ค่ามาตรฐาน Bill Williams: 13/8, 8/5, 5/3 · SMMA · Median Price (HL/2) — เส้นถูกเลื่อนไปข้างหน้าตาม Shift (แสดงถึงแท่งล่าสุด) · ถ้าซ้อนบน MACD/RSI/Stochastic จะใช้แกนราคาด้านซ้ายแยกต่างหาก</p>
         </div>
 
         <div class="fieldset">
