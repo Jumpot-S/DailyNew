@@ -100,6 +100,15 @@ export function buildSignal({ bars, ind, smc, settings, news, world }) {
     if (inFVG) add('smcFVG', 'FVG', inFVG.dir * 0.6, 0.5, `ราคาเข้าเติม ${inFVG.dir > 0 ? 'Bullish' : 'Bearish'} FVG`);
   }
 
+  // ---- Alligator (เมื่อเปิดใช้) ----
+  if (ind.alligator) {
+    const [j, t, l] = [last(ind.alligator.jaws), last(ind.alligator.teeth), last(ind.alligator.lips)];
+    if (j != null && t != null && l != null) {
+      const sc = l > t && t > j ? 1 : l < t && t < j ? -1 : 0;
+      add('gator', 'Alligator', sc, 1, sc > 0 ? 'Lips > Teeth > Jaws (เทรนด์ขึ้น)' : sc < 0 ? 'Lips < Teeth < Jaws (เทรนด์ลง)' : 'เส้นพันกัน (ตลาดหลับ / ไซด์เวย์)');
+    }
+  }
+
   // ---- ข่าว ----
   if (settings.news.enabled && news && news.analyzed.length) {
     add('news', 'ข่าว ForexFactory', news.bias, 2, news.bias > 0.1 ? 'ข่าวโดยรวมกดดัน USD → หนุนทอง' : news.bias < -0.1 ? 'ข่าวโดยรวมหนุน USD → กดดันทอง' : 'ข่าวโดยรวมเป็นกลาง');

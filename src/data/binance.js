@@ -103,6 +103,11 @@ export function streamKlines(symbol, interval, onBar, onStatus = () => {}) {
     };
     ws.onerror = () => ws.close();
     ws._opened = opened;
+    // เชื่อมต่อไม่สำเร็จใน 5 วินาที (พอร์ต/เครือข่ายถูกบล็อกแล้วค้าง) → ปิดแล้วลองที่อยู่ถัดไป
+    const sock = ws;
+    setTimeout(() => {
+      if (!stopped && sock === ws && sock.readyState === WebSocket.CONNECTING) sock.close();
+    }, 5000);
   };
 
   // ตัวเฝ้าระวัง: ตรวจทุก 2 วินาที

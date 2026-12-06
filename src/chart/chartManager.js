@@ -61,6 +61,9 @@ export class ChartManager {
     this.maSeries = Array.from({ length: 6 }, () =>
       this.main.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
     );
+    this.gator = ['jaws', 'teeth', 'lips'].map(() =>
+      this.main.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: false }),
+    );
     this.overlay = new SmcOverlay(els.main, this.main, this.candles);
     this.planLines = [];
 
@@ -164,6 +167,10 @@ export class ChartManager {
       .map((m, i) => (m.enabled && d.ind.ma[i] && d.ind.ma[i][idx] !== null ? `<span style="color:${m.color}">${maLabel(m)} ${fmtPrice(d.ind.ma[i][idx])}</span>` : ''))
       .filter(Boolean)
       .join('');
+    const al = d.settings.alligator;
+    const gator = al?.enabled && d.ind.alligator
+      ? ['jaws', 'teeth', 'lips'].map((k) => (d.ind.alligator[k][idx] != null ? `<span style="color:${al[k].color}">${k[0].toUpperCase() + k.slice(1)} ${fmtPrice(d.ind.alligator[k][idx])}</span>` : '')).join('')
+      : '';
     this.els.legend.innerHTML = `
       <div class="lg-ohlc">
         <span>O <b class="${cls}">${fmtPrice(b.open)}</b></span>
@@ -171,7 +178,7 @@ export class ChartManager {
         <span>L <b class="${cls}">${fmtPrice(b.low)}</b></span>
         <span>C <b class="${cls}">${fmtPrice(b.close)}</b></span>
       </div>
-      <div class="lg-ma">${mas}</div>`;
+      <div class="lg-ma">${mas}${gator}</div>`;
   }
 
   applyLayout(settings) {
@@ -190,6 +197,10 @@ export class ChartManager {
     const lastKey = visible[visible.length - 1];
     for (const c of this.charts) c.chart.timeScale().applyOptions({ visible: c.key === lastKey });
 
+    const al = settings.alligator;
+    ['jaws', 'teeth', 'lips'].forEach((k, i) =>
+      this.gator[i].applyOptions({ visible: !!al?.enabled, color: al?.[k]?.color, lineWidth: al?.width || 1 }),
+    );
     settings.ma.forEach((m, i) => {
       this.maSeries[i].applyOptions({ color: m.color, lineWidth: m.width || 1, visible: !!m.enabled, title: '' });
     });
@@ -229,6 +240,7 @@ export class ChartManager {
       this.maSeries[i].setData(bars.map((_, j) => pt(bars, m.enabled ? ind.ma[i] : null, j)));
     });
 
+    ['jaws', 'teeth', 'lips'].forEach((k, n) => this.gator[n].setData(bars.map((_, j) => pt(bars, ind.alligator?.[k], j))));
     this.macdLine.setData(bars.map((_, i) => pt(bars, ind.macd.macd, i)));
     this.macdSignal.setData(bars.map((_, i) => pt(bars, ind.macd.signal, i)));
     this.macdHist.setData(bars.map((_, i) => this.histPoint(bars, ind.macd.hist, i)));
@@ -268,6 +280,7 @@ export class ChartManager {
     const b = bars[i];
     this.candles.update({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close });
     settings.ma.forEach((m, k) => this.maSeries[k].update(pt(bars, m.enabled ? ind.ma[k] : null, i)));
+    ['jaws', 'teeth', 'lips'].forEach((k, n) => this.gator[n].update(pt(bars, ind.alligator?.[k], i)));
     this.macdLine.update(pt(bars, ind.macd.macd, i));
     this.macdSignal.update(pt(bars, ind.macd.signal, i));
     this.macdHist.update(this.histPoint(bars, ind.macd.hist, i));
@@ -321,6 +334,7 @@ export class ChartManager {
     this.setPlan(null);
     this.candles.setData([]);
     this.maSeries.forEach((s) => s.setData([]));
+    this.gator.forEach((s) => s.setData([]));
     [this.macdLine, this.macdSignal, this.macdHist, this.rsiLine, this.stochK, this.stochD].forEach((s) => s.setData([]));
     this.overlay.set(null, null, 0);
     if (this.els.legend) this.els.legend.innerHTML = '';

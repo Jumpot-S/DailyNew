@@ -52,6 +52,22 @@ export function openSettings(settings, onSave) {
         </div>
 
         <div class="fieldset">
+          <h3>Alligator ${sw('alligator.enabled', '', s.alligator.enabled)}</h3>
+          ${[['jaws', 'Jaws'], ['teeth', 'Teeth'], ['lips', 'Lips']]
+            .map(([k, label]) => `<div class="gator-row"><b style="color:${s.alligator[k].color}">${label}</b>
+              <label class="field">Period<input type="number" data-path="alligator.${k}.period" value="${s.alligator[k].period}" min="1" max="500"/></label>
+              <label class="field">Shift<input type="number" data-path="alligator.${k}.shift" value="${s.alligator[k].shift}" min="0" max="100"/></label>
+              <label class="field">สี<input type="color" data-path="alligator.${k}.color" value="${s.alligator[k].color}"/></label></div>`)
+            .join('')}
+          <div class="grid-fields">
+            <label class="field">วิธีการ<select class="input" data-path="alligator.type">${MA_TYPES.map((t) => `<option value="${t.id}" ${t.id === s.alligator.type ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
+            <label class="field">ใช้กับ<select class="input" data-path="alligator.source">${PRICE_SOURCES.map((t) => `<option value="${t.id}" ${t.id === s.alligator.source ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
+            <label class="field">ความหนา<select class="input" data-path="alligator.width">${[1, 2, 3].map((w) => `<option value="${w}" ${w === s.alligator.width ? 'selected' : ''}>${w}px</option>`).join('')}</select></label>
+          </div>
+          <p class="hint">ค่ามาตรฐาน Bill Williams: 13/8, 8/5, 5/3 · SMMA · Median Price (HL/2) — เส้นถูกเลื่อนไปข้างหน้าตาม Shift (แสดงถึงแท่งล่าสุด)</p>
+        </div>
+
+        <div class="fieldset">
           <h3>MACD ${sw('macd.enabled', '', s.macd.enabled)}</h3>
           <div class="grid-fields">
             ${num('macd.fast', 'Fast EMA', s.macd.fast)}

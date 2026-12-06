@@ -11,8 +11,8 @@ export const SYMBOLS = [
   { id: 'PAXGUSDT', label: 'PAXG (โทเคนทอง)', market: 'spot', group: 'ทองคำ' },
   { id: 'XAUTUSDT', label: 'XAUT (โทเคนทอง)', market: 'spot', group: 'ทองคำ' },
   { id: 'XAGUSDT', label: 'XAG/USD (Silver Perp)', market: 'futures', group: 'โลหะ' },
-  { id: 'BTCUSDT', label: 'BTC/USDT', market: 'spot', group: 'อื่นๆ' },
-  { id: 'ETHUSDT', label: 'ETH/USDT', market: 'spot', group: 'อื่นๆ' },
+  { id: 'BTCUSDT', label: 'BTC/USDT (Perp)', market: 'futures', group: 'อื่นๆ' },
+  { id: 'ETHUSDT', label: 'ETH/USDT (Perp)', market: 'futures', group: 'อื่นๆ' },
 ];
 
 export const TIMEFRAMES = [
@@ -59,6 +59,13 @@ export const DEFAULT_SETTINGS = {
     { enabled: true, type: 'SMA', period: 200, source: 'close', color: '#f5f5f4', width: 2 },
     { enabled: true, type: 'SMMA', period: 13, source: 'close', color: '#4ade80', width: 1 },
   ],
+  // Alligator (Bill Williams): 3 เส้น MA ที่เลื่อนไปข้างหน้า (shift)
+  alligator: {
+    enabled: false, type: 'SMMA', source: 'hl2', width: 1,
+    jaws: { period: 13, shift: 8, color: '#3b82f6' },
+    teeth: { period: 8, shift: 5, color: '#ef4444' },
+    lips: { period: 5, shift: 3, color: '#22c55e' },
+  },
   macd: {
     enabled: true, fast: 12, slow: 26, signal: 9,
     lines: { macd: true, signal: true, hist: true, macdColor: '#38bdf8', signalColor: '#fb923c' },
@@ -119,7 +126,8 @@ export const LINE_STYLES = [
 export const BINANCE = {
   spot: {
     rest: ['https://api.binance.com', 'https://data-api.binance.vision'],
-    ws: ['wss://stream.binance.com:9443/ws', 'wss://data-stream.binance.vision/ws'],
+    // พอร์ต 9443 มักถูกบล็อกบนมือถือ/เครือข่ายบางแห่ง → ใช้ 443 ก่อน
+    ws: ['wss://stream.binance.com:443/ws', 'wss://data-stream.binance.vision/ws', 'wss://stream.binance.com:9443/ws'],
     klinesPath: '/api/v3/klines',
   },
   futures: {
