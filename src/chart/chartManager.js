@@ -61,9 +61,6 @@ export class ChartManager {
     this.maSeries = Array.from({ length: 6 }, () =>
       this.main.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
     );
-    this.gator = ['jaws', 'teeth', 'lips'].map(() =>
-      this.main.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: false }),
-    );
     this.overlay = new SmcOverlay(els.main, this.main, this.candles);
     this.planLines = [];
 
@@ -84,7 +81,11 @@ export class ChartManager {
     this.stochD = this.stochChart.addLineSeries({ color: '#f472b6', lineWidth: 1, priceLineVisible: false });
     this.stochLevels = [];
 
-    for (const c of [this.rsiChart, this.stochChart]) {
+    // ---------- Alligator (แยกกราฟย่อยด้านล่าง) ----------
+    this.gatorChart = createChart(els.gator, baseChartOptions({ showTime: false }));
+    this.gator = ['jaws', 'teeth', 'lips'].map(() => this.gatorChart.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: true }));
+
+    for (const c of [this.rsiChart, this.stochChart, this.gatorChart]) {
       c.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.08, bottom: 0.08 } });
     }
 
@@ -93,6 +94,7 @@ export class ChartManager {
       { chart: this.macdChart, series: this.macdLine, key: 'macd' },
       { chart: this.rsiChart, series: this.rsiLine, key: 'rsi' },
       { chart: this.stochChart, series: this.stochK, key: 'stoch' },
+      { chart: this.gatorChart, series: this.gator[0], key: 'gator' },
     ];
     this.syncTimeScales();
     this.syncCrosshair();
@@ -131,6 +133,7 @@ export class ChartManager {
             if (dst.key === 'macd') v = d.ind.macd.macd[idx];
             if (dst.key === 'rsi') v = d.ind.rsi[idx];
             if (dst.key === 'stoch') v = d.ind.stoch.k[idx];
+            if (dst.key === 'gator') v = d.ind.alligator?.jaws[idx];
           }
           try {
             if (v === null || v === undefined) dst.chart.clearCrosshairPosition();
@@ -167,10 +170,6 @@ export class ChartManager {
       .map((m, i) => (m.enabled && d.ind.ma[i] && d.ind.ma[i][idx] !== null ? `<span style="color:${m.color}">${maLabel(m)} ${fmtPrice(d.ind.ma[i][idx])}</span>` : ''))
       .filter(Boolean)
       .join('');
-    const al = d.settings.alligator;
-    const gator = al?.enabled && d.ind.alligator
-      ? ['jaws', 'teeth', 'lips'].map((k) => (d.ind.alligator[k][idx] != null ? `<span style="color:${al[k].color}">${k[0].toUpperCase() + k.slice(1)} ${fmtPrice(d.ind.alligator[k][idx])}</span>` : '')).join('')
-      : '';
     this.els.legend.innerHTML = `
       <div class="lg-ohlc">
         <span>O <b class="${cls}">${fmtPrice(b.open)}</b></span>
@@ -178,7 +177,7 @@ export class ChartManager {
         <span>L <b class="${cls}">${fmtPrice(b.low)}</b></span>
         <span>C <b class="${cls}">${fmtPrice(b.close)}</b></span>
       </div>
-      <div class="lg-ma">${mas}${gator}</div>`;
+      <div class="lg-ma">${mas}</div>`;
   }
 
   applyLayout(settings) {
@@ -191,9 +190,9 @@ export class ChartManager {
     this.stochK.applyOptions({ visible: sl.k !== false, color: sl.kColor || '#38bdf8' });
     this.stochD.applyOptions({ visible: sl.d !== false, color: sl.dColor || '#f472b6' });
 
-    const show = { macd: settings.macd.enabled, rsi: settings.rsi.enabled, stoch: settings.stoch.enabled };
-    for (const k of ['macd', 'rsi', 'stoch']) this.els[k].parentElement.classList.toggle('hidden', !show[k]);
-    const visible = ['main', ...['macd', 'rsi', 'stoch'].filter((k) => show[k])];
+    const show = { macd: settings.macd.enabled, rsi: settings.rsi.enabled, stoch: settings.stoch.enabled, gator: !!settings.alligator?.enabled };
+    for (const k of ['macd', 'rsi', 'stoch', 'gator']) this.els[k].parentElement.classList.toggle('hidden', !show[k]);
+    const visible = ['main', ...['macd', 'rsi', 'stoch', 'gator'].filter((k) => show[k])];
     const lastKey = visible[visible.length - 1];
     for (const c of this.charts) c.chart.timeScale().applyOptions({ visible: c.key === lastKey });
 

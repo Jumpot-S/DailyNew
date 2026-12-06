@@ -43,6 +43,7 @@ const chart = new ChartManager({
   macd: $('paneMacd'),
   rsi: $('paneRsi'),
   stoch: $('paneStoch'),
+  gator: $('paneGator'),
   legend: $('legend'),
 });
 
@@ -149,6 +150,10 @@ function renderSubLabels() {
   const L = (a) => a[a.length - 1];
   $('lblMacd').textContent = `(${settings.macd.fast},${settings.macd.slow},${settings.macd.signal}) ${fmtNum(L(ind.macd.macd), 2)} / ${fmtNum(L(ind.macd.signal), 2)}`;
   $('lblRsi').textContent = `(${settings.rsi.period}) ${fmtNum(L(ind.rsi))}`;
+  const ag = settings.alligator;
+  $('lblGator').innerHTML = ag?.enabled && ind.alligator
+    ? ['jaws', 'teeth', 'lips'].map((k) => `<span style="color:${ag[k].color}">${ag[k].period}/${ag[k].shift} ${fmtNum(L(ind.alligator[k]), 2)}</span>`).join(' ')
+    : '';
   $('lblStoch').textContent = `(${settings.stoch.k},${settings.stoch.kSmooth},${settings.stoch.d}) ${fmtNum(L(ind.stoch.k))} / ${fmtNum(L(ind.stoch.d))}`;
 }
 
