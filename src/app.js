@@ -51,6 +51,7 @@ window.__chart = chart; // สำหรับดีบัก
 // ---------------- เครื่องมือวาด ----------------
 let drawBar = null;
 const drawLayer = new DrawingLayer($('paneMain'), chart.main, chart.candles, { onChange: () => drawBar?.sync() });
+window.__draw = drawLayer;
 drawLayer.magnet = state.settings.drawing.magnet;
 drawLayer.setSymbol(state.settings.symbol);
 drawBar = initDrawToolbar($('paneMain'), drawLayer, {

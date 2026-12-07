@@ -10,6 +10,7 @@ const HIT = 7;
 export class DrawingLayer {
   constructor(container, chart, series, { onChange } = {}) {
     this.container = container;
+    container.style.touchAction = 'none'; // นิ้วลากบนกราฟ ไม่ให้เบราว์เซอร์แย่งไปเลื่อนหน้า/ยกเลิก pointer
     this.chart = chart;
     this.series = series;
     this.onChange = onChange || (() => {});
@@ -386,6 +387,7 @@ export class DrawingLayer {
         }
         e.stopPropagation();
         e.preventDefault();
+        this.lockChart(true);
         this.selected = hit.it.id;
         this.color = hit.it.color || this.color;
         const start = this.fromXY(x, y, false);
@@ -415,11 +417,27 @@ export class DrawingLayer {
       }
       this.touch();
     });
-    window.addEventListener('pointerup', () => {
+    const endDrag = () => {
       if (!this.drag) return;
       if (this.drag.moved) this.save();
       this.drag = null;
-    });
+      this.lockChart(false);
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    // จอสัมผัส/เมาส์ของไลบรารีกราฟฟังเหตุการณ์ touch/mouse ไม่ใช่ pointer → ต้องดักแยก ไม่งั้นลากโหนดแล้วกราฟเลื่อนตามด้วยจนเด้ง
+    const guard = (e) => {
+      if (this.tool !== 'cursor' || e.target.closest?.('.draw-toolbar')) return;
+      const t = e.touches?.[0] || e;
+      const { x, y } = this.local(t);
+      if (this.hitTest(x, y)) {
+        e.stopPropagation();
+        if (e.cancelable) e.preventDefault();
+      }
+    };
+    this.container.addEventListener('touchstart', guard, { capture: true, passive: false });
+    this.container.addEventListener('mousedown', guard, true);
     window.addEventListener('keydown', (e) => {
       if (/input|select|textarea/i.test(document.activeElement?.tagName || '')) return;
       if ((e.key === 'Delete' || e.key === 'Backspace') && this.deleteSelected()) {
@@ -431,6 +449,23 @@ export class DrawingLayer {
         this.setTool('cursor');
       }
     });
+  }
+
+  /** ระหว่างลากเส้น/โหนด ปิดการเลื่อน-ซูมของกราฟชั่วคราว */
+  lockChart(on) {
+    try {
+      if (on) {
+        if (this._saved) return;
+        const o = this.chart.options();
+        this._saved = JSON.parse(JSON.stringify({ handleScroll: o.handleScroll, handleScale: o.handleScale }));
+        this.chart.applyOptions({ handleScroll: false, handleScale: false });
+      } else if (this._saved) {
+        this.chart.applyOptions(this._saved);
+        this._saved = null;
+      }
+    } catch {
+      /* ignore */
+    }
   }
 
   finish(pt) {
