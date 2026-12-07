@@ -27,7 +27,7 @@ export function renderNews(el, { news, meta, error, onFilter }) {
   const rows = items
     .map((a) => {
       const dayKey = a.date.toDateString();
-      const head = dayKey !== lastDay ? `<div class="news-day">${TH_DAY_FULL[a.date.getDay()]} ${a.date.getDate()}/${a.date.getMonth() + 1}</div>` : '';
+      const head = dayKey !== lastDay ? `<div class="news-day" data-day="${a.date.getFullYear()}-${a.date.getMonth()}-${a.date.getDate()}">${TH_DAY_FULL[a.date.getDay()]} ${a.date.getDate()}/${a.date.getMonth() + 1}</div>` : '';
       lastDay = dayKey;
       const isNext = `${a.title}|${a.date.getTime()}` === nextKey;
       const nums = [
@@ -77,14 +77,30 @@ export function renderNews(el, { news, meta, error, onFilter }) {
     }),
   );
 
-  // เลื่อนไปข่าวถัดไป
-  const next = el.querySelector('.is-next');
+  // เลื่อนไปที่ "วันนี้" ให้เอง (ถ้าวันนี้ไม่มีข่าว เช่นเสาร์-อาทิตย์ ใช้วันถัดไปที่มีข่าว)
   const list = el.querySelector('#newsList');
-  if (next && list && renderNews.scrollTop === undefined) {
-    renderNews.scrollTop = Math.max(0, next.offsetTop - list.offsetTop - 60);
-  }
-  if (list && renderNews.scrollTop !== undefined) {
-    list.scrollTop = renderNews.scrollTop;
-    list.addEventListener('scroll', () => (renderNews.scrollTop = list.scrollTop), { passive: true });
-  }
+  if (!list) return;
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  if (renderNews.scrolledDay !== todayKey) renderNews.scrollTop = undefined; // ขึ้นวันใหม่ → เริ่มที่วันนี้อีกครั้ง
+  const goToday = () => {
+    if (list.clientHeight === 0) return false; // แท็บซ่อนอยู่ (มือถือ) ยังคำนวณตำแหน่งไม่ได้
+    const heads = [...list.querySelectorAll('.news-day')];
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const target = heads.find((h) => {
+      const [y, m, d] = h.dataset.day.split('-').map(Number);
+      return new Date(y, m, d).getTime() >= startOfToday;
+    }) || heads[heads.length - 1];
+    list.scrollTop = target ? Math.max(0, target.offsetTop - list.offsetTop - 4) : 0;
+    renderNews.scrollTop = list.scrollTop;
+    renderNews.scrolledDay = todayKey;
+    return true;
+  };
+  if (renderNews.scrollTop === undefined) {
+    if (!goToday()) {
+      const ro = new ResizeObserver(() => goToday() && ro.disconnect());
+      ro.observe(list);
+    }
+  } else list.scrollTop = renderNews.scrollTop;
+  list.addEventListener('scroll', () => (renderNews.scrollTop = list.scrollTop), { passive: true });
 }

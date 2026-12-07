@@ -46,11 +46,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/world-news
+          git add data/world-news data/news
           if git diff --cached --quiet; then
             echo "no news changes"
           else
-            git commit -m "data: world news $(TZ=Asia/Bangkok date +'%Y-%m-%d %H:%M')"
+            git commit -m "data: news $(TZ=Asia/Bangkok date +'%Y-%m-%d %H:%M')"
             git pull --rebase -X theirs origin main || true
             git push || echo "push failed (will retry next run)"
           fi

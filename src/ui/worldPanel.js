@@ -34,7 +34,7 @@ const impactTag = (i) =>
   i > 0 ? '<span class="tag BUY">หนุนทอง ▲</span>' : i < 0 ? '<span class="tag SELL">กดดันทอง ▼</span>' : '<span class="tag">กลาง</span>';
 
 export function renderWorld(el, { index, day, selected, loading, error, onSelectDay, onRerender }) {
-  const head = `<div class="panel-head"><h2>ข่าวเศรษฐกิจโลก</h2><small>${day?.updatedAt ? `อัปเดต ${timeAgo(day.updatedAt)}` : 'แปลไทยอัตโนมัติ'}</small></div>`;
+  const head = `<div class="panel-head"><h2>ข่าวเศรษฐกิจโลก · วันนี้</h2><small>${day?.updatedAt ? `อัปเดต ${timeAgo(day.updatedAt)}` : 'แปลไทยอัตโนมัติ'}</small></div>`;
 
   if (error && !day) {
     el.innerHTML = `${head}<div class="empty">ยังไม่มีข้อมูลข่าวโลก<br/><small>ระบบรวบรวมข่าวอัตโนมัติทุก 30 นาทีผ่าน GitHub Actions — ถ้าเพิ่งติดตั้ง รอรอบแรกสักครู่</small></div>`;
@@ -48,8 +48,7 @@ export function renderWorld(el, { index, day, selected, loading, error, onSelect
     .join('');
 
   if (!day) {
-    el.innerHTML = `${head}<div class="day-chips">${chips}</div><div class="empty">${loading ? 'กำลังโหลดข่าว…' : 'เลือกวันที่ต้องการอ่าน'}</div>`;
-    bindDays(el, onSelectDay);
+    el.innerHTML = `${head}<div class="empty">${loading ? 'กำลังโหลดข่าว…' : 'ยังไม่มีข่าวของวันนี้'}</div>`;
     return;
   }
 
@@ -93,7 +92,7 @@ export function renderWorld(el, { index, day, selected, loading, error, onSelect
     .join('');
 
   el.innerHTML = `${head}
-    <div class="day-chips">${chips}</div>
+    
     <div class="wn-digest">
       <div class="wn-digest-row"><span>สรุป${dayLabel(day.date)} · ${dg.total} ข่าว</span>${leanTxt}</div>
       <div class="wn-bars"><span class="up">หนุนทอง ${dg.buy}</span><span class="down">กดดัน ${dg.sell}</span><span>กลาง ${dg.total - dg.buy - dg.sell}</span></div>
