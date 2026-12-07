@@ -46,6 +46,7 @@ const chart = new ChartManager({
   gator: $('paneGator'),
   legend: $('legend'),
 });
+window.__chart = chart; // สำหรับดีบัก
 
 // ---------------- เครื่องมือวาด ----------------
 let drawBar = null;

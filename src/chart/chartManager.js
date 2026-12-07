@@ -114,15 +114,24 @@ export class ChartManager {
     this.setupLegend();
   }
 
+  /** กราฟย่อยที่ถูกซ่อน (กว้าง 0) ห้ามร่วมซิงค์ — ไม่งั้นมันส่งช่วงเริ่มต้นของตัวเอง (ซ้ายสุด) กลับมาทำให้กราฟหลักเด้งย้อนหลัง */
+  _shown(c) {
+    return c.key === 'main' || !this.els[c.key]?.parentElement?.classList.contains('hidden');
+  }
+
   // ซิงค์การเลื่อน/ซูมทุกกราฟ
   syncTimeScales() {
-    let lock = false;
+    this._syncLock = false;
     for (const src of this.charts) {
       src.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-        if (lock || !range) return;
-        lock = true;
-        for (const dst of this.charts) if (dst !== src) dst.chart.timeScale().setVisibleLogicalRange(range);
-        lock = false;
+        // ระหว่างใส่ข้อมูลใหม่ กราฟย่อยแต่ละตัวจะส่ง range แปลกๆ ออกมา → ห้ามซิงค์ (ไม่งั้นกราฟเด้งไปซ้ายสุด)
+        if (this._syncLock || this.busy || !range || !this._shown(src)) return;
+        this._syncLock = true;
+        try {
+          for (const dst of this.charts) if (dst !== src && this._shown(dst)) dst.chart.timeScale().setVisibleLogicalRange(range);
+        } finally {
+          this._syncLock = false;
+        }
       });
     }
   }
@@ -235,10 +244,13 @@ export class ChartManager {
 
   // ใส่ข้อมูลทั้งหมด — ถ้าไลบรารีวาดพลาด (เช่นตอนหน้าต่างเพิ่งเปิด) จะลองใหม่อัตโนมัติ ไม่ให้แอปค้าง
   setData(payload, opts = {}) {
+    // จำตำแหน่งที่ผู้ใช้เลื่อนดูอยู่ แล้วคืนให้หลังใส่ข้อมูล (ไม่ให้กราฟเด้งกลับ)
+    const keep = !opts.fit && this.lastData ? this._captureView(payload.bars) : null;
     this.busy = true;
     try {
       this._setData(payload, opts);
       this.renderErrors = 0;
+      if (keep) this._pendingView = keep;
     } catch (e) {
       console.error('[chart] setData failed, retrying', e);
       this.renderErrors = (this.renderErrors || 0) + 1;
@@ -246,6 +258,45 @@ export class ChartManager {
     } finally {
       this.busy = false;
     }
+    try {
+      if (opts.fit) this.goToLatest();
+      else if (this._pendingView) this.main.timeScale().setVisibleLogicalRange(this._pendingView);
+      this._pendingView = null;
+      this._forceSync();
+    } catch (e) {
+      console.warn('[chart] restore view failed', e);
+    }
+  }
+
+  /** ให้ทุกกราฟย่อยใช้ช่วงเดียวกับกราฟหลัก (main เป็นตัวตั้งเสมอ) */
+  _forceSync() {
+    const r = this.main.timeScale().getVisibleLogicalRange();
+    if (!r) return;
+    this._syncLock = true;
+    try {
+      for (const c of this.charts) if (c.chart !== this.main && this._shown(c)) c.chart.timeScale().setVisibleLogicalRange(r);
+    } finally {
+      this._syncLock = false;
+    }
+  }
+
+  /** คำนวณช่วงที่กำลังดูอยู่ ให้ตรงกับดัชนีใหม่ของข้อมูลชุดใหม่ (กรณีแท่งเก่าสุดถูกตัดทิ้ง/มีแท่งใหม่) */
+  _captureView(newBars) {
+    const range = this.main.timeScale().getVisibleLogicalRange();
+    const old = this.lastData.bars;
+    if (!range || !old.length || !newBars.length) return null;
+    const atEdge = range.to >= old.length - 2; // กำลังดูแท่งล่าสุดอยู่ → ให้ตามแท่งใหม่
+    let delta;
+    if (atEdge) delta = newBars.length - old.length;
+    else {
+      const idxNew = new Map(newBars.map((b, i) => [b.time, i]));
+      if (idxNew.has(old[0].time)) delta = idxNew.get(old[0].time);
+      else {
+        const k = old.findIndex((b) => b.time === newBars[0].time);
+        delta = k >= 0 ? -k : 0;
+      }
+    }
+    return { from: range.from + delta, to: range.to + delta };
   }
 
   _setData({ bars, ind, smc, settings }, { fit = false } = {}) {
@@ -273,7 +324,6 @@ export class ChartManager {
     this.stochD.setData(bars.map((_, i) => pt(bars, ind.stoch.d, i)));
 
     this.overlay.set(smc, settings.smc, bars.length);
-    if (fit) this.goToLatest();
     this.renderLegend(bars.length - 1);
   }
 
