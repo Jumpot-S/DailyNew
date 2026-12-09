@@ -2,6 +2,7 @@
 import { createChart, LineStyle } from '../vendor/lightweight-charts/lightweight-charts.standalone.production.mjs';
 import { baseChartOptions, palette } from './theme.js';
 import { SmcOverlay } from './smcOverlay.js';
+import { VolumeProfile } from './volumeProfile.js';
 import { fmtPrice } from '../core/format.js';
 import { MA_TYPES, PRICE_SOURCES } from '../core/config.js';
 import { stopPrice } from '../analysis/tradeTracker.js';
@@ -61,6 +62,8 @@ export class ChartManager {
     this.maSeries = Array.from({ length: 6 }, () =>
       this.main.addLineSeries({ lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
     );
+    this.vwapSeries = this.main.addLineSeries({ lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, visible: false, title: 'VWAP' });
+    this.vp = new VolumeProfile(els.main, this.main, this.candles);
     this.overlay = new SmcOverlay(els.main, this.main, this.candles);
     this.planLines = [];
 
@@ -224,6 +227,7 @@ export class ChartManager {
     const lastKey = visible[visible.length - 1];
     for (const c of this.charts) c.chart.timeScale().applyOptions({ visible: c.key === lastKey });
 
+    this.vwapSeries.applyOptions({ visible: !!settings.vwap?.enabled, color: settings.vwap?.color || '#2563eb', lineWidth: settings.vwap?.width || 2 });
     for (const [pl, set] of Object.entries(this.gatorSets)) {
       ['jaws', 'teeth', 'lips'].forEach((k, i) => set[i].applyOptions({ visible: place === pl, color: al?.[k]?.color, lineWidth: al?.width || 1 }));
     }
@@ -323,6 +327,8 @@ export class ChartManager {
     this.stochK.setData(bars.map((_, i) => pt(bars, ind.stoch.k, i)));
     this.stochD.setData(bars.map((_, i) => pt(bars, ind.stoch.d, i)));
 
+    this.vwapSeries.setData(bars.map((_, i) => pt(bars, ind.vwap, i)));
+    this.vp.set(bars, settings.volumeProfile);
     this.overlay.set(smc, settings.smc, bars.length);
     this.renderLegend(bars.length - 1);
   }
@@ -362,6 +368,8 @@ export class ChartManager {
     this.rsiLine.update(pt(bars, ind.rsi, i));
     this.stochK.update(pt(bars, ind.stoch.k, i));
     this.stochD.update(pt(bars, ind.stoch.d, i));
+    this.vwapSeries.update(pt(bars, ind.vwap, i));
+    this.vp.set(bars, settings.volumeProfile);
     if (smc) this.overlay.set(smc, settings.smc, bars.length);
     this.renderLegend(i);
   }
@@ -412,6 +420,8 @@ export class ChartManager {
     Object.values(this.gatorSets).forEach((set) => set.forEach((s) => s.setData([])));
     [this.macdLine, this.macdSignal, this.macdHist, this.rsiLine, this.stochK, this.stochD].forEach((s) => s.setData([]));
     this.overlay.set(null, null, 0);
+    this.vp.set([], null);
+    this.vwapSeries.setData([]);
     if (this.els.legend) this.els.legend.innerHTML = '';
     this.resetPriceScales();
   }

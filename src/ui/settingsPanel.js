@@ -140,6 +140,29 @@ export function openSettings(settings, onSave) {
         </div>
 
         <div class="fieldset">
+          <h3>Volume Profile (ชิดซ้ายกราฟ) ${sw('volumeProfile.enabled', '', s.volumeProfile.enabled)}</h3>
+          <div class="toggles">
+            ${sw('volumeProfile.showPOC', 'POC (ปริมาณสูงสุด)', s.volumeProfile.showPOC)}
+            ${sw('volumeProfile.showVA', 'Value Area (VAH/VAL)', s.volumeProfile.showVA)}
+          </div>
+          <div class="grid-fields" style="margin-top:8px">
+            ${num('volumeProfile.rows', 'จำนวนแท่งราคา (rows)', s.volumeProfile.rows, 10, 200)}
+            ${num('volumeProfile.widthPct', 'ความกว้างสูงสุด (% ของกราฟ)', s.volumeProfile.widthPct, 10, 60)}
+            ${num('volumeProfile.hvnPct', 'HVN: ≥ % ของ POC (สีทอง)', s.volumeProfile.hvnPct, 30, 100)}
+          </div>
+          <p class="hint">คำนวณจากช่วงที่มองเห็นอยู่ เลื่อน/ซูมกราฟแล้วโปรไฟล์ปรับตามอัตโนมัติ · แท่งสีทอง = HVN (ราคามักรับ/ต้านที่โซนนี้)</p>
+        </div>
+
+        <div class="fieldset">
+          <h3>VWAP รายวัน ${sw('vwap.enabled', '', s.vwap.enabled)}</h3>
+          <div class="grid-fields">
+            <label class="field">สี<input type="color" data-path="vwap.color" value="${s.vwap.color}"/></label>
+            <label class="field">ความหนา<select class="input" data-path="vwap.width">${[1, 2, 3].map((w) => `<option value="${w}" ${w === s.vwap.width ? 'selected' : ''}>${w}px</option>`).join('')}</select></label>
+          </div>
+          <p class="hint">รีเซ็ตทุก 00:00 UTC · ใช้กับ TF ต่ำกว่า 1D</p>
+        </div>
+
+        <div class="fieldset">
           <h3>Smart Money Concepts ${sw('smc.enabled', '', s.smc.enabled)}</h3>
           <div class="toggles">
             ${sw('smc.structure', 'BOS / CHoCH', s.smc.structure)}
