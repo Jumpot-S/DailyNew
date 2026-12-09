@@ -5,6 +5,15 @@ const TH_DAY_FULL = ['วันอาทิตย์', 'วันจันทร
 
 const state = { filter: 'all' }; // all | usd | high | upcoming
 
+/** หาตัวที่เลื่อนจริง: บนคอมคือรายการข่าวเอง · บนมือถือคือกล่อง sidebar ทั้งก้อน */
+function scroller(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
+  }
+  return document.scrollingElement || document.documentElement;
+}
+
 export function renderNews(el, { news, meta, error, onFilter }) {
   if (error && !news) {
     el.innerHTML = `
@@ -91,8 +100,9 @@ export function renderNews(el, { news, meta, error, onFilter }) {
       const [y, m, d] = h.dataset.day.split('-').map(Number);
       return new Date(y, m, d).getTime() >= startOfToday;
     }) || heads[heads.length - 1];
-    list.scrollTop = target ? Math.max(0, target.offsetTop - list.offsetTop - 4) : 0;
-    renderNews.scrollTop = list.scrollTop;
+    const sc = scroller(list);
+    if (target) sc.scrollTop += target.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8;
+    renderNews.scrollTop = sc.scrollTop;
     renderNews.scrolledDay = todayKey;
     return true;
   };
@@ -101,6 +111,6 @@ export function renderNews(el, { news, meta, error, onFilter }) {
       const ro = new ResizeObserver(() => goToday() && ro.disconnect());
       ro.observe(list);
     }
-  } else list.scrollTop = renderNews.scrollTop;
-  list.addEventListener('scroll', () => (renderNews.scrollTop = list.scrollTop), { passive: true });
+  } else scroller(list).scrollTop = renderNews.scrollTop;
+  scroller(list).addEventListener('scroll', (e) => (renderNews.scrollTop = e.currentTarget.scrollTop), { passive: true });
 }
