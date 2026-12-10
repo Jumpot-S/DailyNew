@@ -46,10 +46,14 @@ export function renderSignal(el, { signal, settings, news, smc, trade, history =
     <ul class="parts">${parts}</ul>
     <p class="disclaimer" data-x>สัญญาณคำนวณอัตโนมัติจาก indicator และข่าว ใช้ประกอบการตัดสินใจเท่านั้น ไม่ใช่คำแนะนำการลงทุน ควรบริหารความเสี่ยงทุกครั้ง</p>`;
   el.querySelector('#togglePlan')?.addEventListener('change', (e) => onTogglePlan?.(e.target.checked));
+  el.querySelector('.trade-hist')?.addEventListener('toggle', (e) => (histOpen = e.currentTarget.open));
   el.querySelector('#resetTrade')?.addEventListener('click', () => {
     if (confirm('ยกเลิกไม้นี้ แล้วรอสัญญาณ Buy/Sell รอบใหม่?')) onResetTrade?.();
   });
 }
+
+// จำสถานะ เปิด/ปิด ของ "ไม้ที่ปิดแล้ว" เพราะแผงนี้ถูกวาดใหม่ทุกครั้งที่ราคาขยับ
+let histOpen = false;
 
 // ---------- การ์ดไม้ปัจจุบัน ----------
 function renderTrade({ trade, history, price, d, settings, verdict }) {
@@ -120,5 +124,5 @@ function renderHistory(history, d) {
         <b class="${cls}">${h.r > 0 ? '+' : ''}${h.r.toFixed(2)}R</b><small>${fmtDateTime(h.closeWall)}</small></li>`;
     })
     .join('');
-  return `<details class="trade-hist"><summary>ไม้ที่ปิดแล้ว (${history.length})</summary><ul>${rows}</ul></details>`;
+  return `<details class="trade-hist" ${histOpen ? 'open' : ''}><summary>ไม้ที่ปิดแล้ว (${history.length})</summary><ul>${rows}</ul></details>`;
 }
