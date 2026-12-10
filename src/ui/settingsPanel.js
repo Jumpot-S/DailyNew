@@ -150,7 +150,7 @@ export function openSettings(settings, onSave) {
             ${num('volumeProfile.widthPct', 'ความกว้างสูงสุด (% ของกราฟ)', s.volumeProfile.widthPct, 10, 60)}
             ${num('volumeProfile.hvnPct', 'HVN: ≥ % ของ POC (สีเหลือง)', s.volumeProfile.hvnPct, 30, 100)}
           </div>
-          <p class="hint">คำนวณจากช่วงที่มองเห็นอยู่ เลื่อน/ซูมกราฟแล้วโปรไฟล์ปรับตามอัตโนมัติ · สีเหลือง = HVN (ราคามักรับ/ต้านที่โซนนี้) · เขียว = ปริมาณจากแท่งขึ้น (ซื้อ) · แดง = ปริมาณจากแท่งลง (ขาย)</p>
+          <p class="hint">คำนวณจากช่วงที่มองเห็นอยู่ เลื่อน/ซูมกราฟแล้วโปรไฟล์ปรับตามอัตโนมัติ · สีเหลือง = HVN (ราคามักรับ/ต้านที่โซนนี้) · เขียว = ปริมาณซื้อจริง (taker buy) · แดง = ปริมาณขายจริง</p>
         </div>
 
         <div class="fieldset">

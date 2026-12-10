@@ -25,10 +25,11 @@ export function computeProfile(bars, from, to, rows) {
     const r0 = Math.min(rows - 1, Math.floor((b.low - min) / step));
     const r1 = Math.min(rows - 1, Math.floor((b.high - min) / step));
     const n = r1 - r0 + 1;
-    const bull = b.close >= b.open;
+    // ปริมาณซื้อจริง = taker buy volume จาก Binance (ฝั่งขาย = ที่เหลือ) · ไม่มีข้อมูล → ประมาณจากทิศทางแท่ง
+    const buy = Number.isFinite(b.buyVol) ? Math.min(v, Math.max(0, b.buyVol)) : b.close >= b.open ? v : 0;
     for (let r = r0; r <= r1; r++) {
       vol[r] += v / n;
-      if (bull) up[r] += v / n;
+      up[r] += buy / n;
     }
   }
   let poc = 0;
@@ -134,7 +135,7 @@ export class VolumeProfile {
         ctx.fillStyle = 'rgba(250,204,21,.6)';
         ctx.fillRect(0, yTop + 0.5, bw, rh);
       } else {
-        // ที่เหลือแยกสี: เขียว = ปริมาณจากแท่งขึ้น (ซื้อ) · แดง = ปริมาณจากแท่งลง (ขาย)
+        // ที่เหลือแยกสี: เขียว = ปริมาณซื้อ · แดง = ปริมาณขาย
         const bw1 = (prof.up[r] / v) * bw;
         const a = inVA ? 0.62 : 0.4;
         ctx.fillStyle = `rgba(34,197,94,${a})`;

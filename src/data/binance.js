@@ -12,6 +12,7 @@ const toBar = (k) => ({
   low: +k[3],
   close: +k[4],
   volume: +k[5],
+  buyVol: +k[9], // ปริมาณที่ผู้ซื้อ "ตีราคา" (taker buy) จริงจาก Binance
 });
 
 function marketOf(symbol) {
@@ -54,6 +55,7 @@ const wsBar = (k) => ({
   low: +k.l,
   close: +k.c,
   volume: +k.v,
+  buyVol: +k.V,
 });
 
 /**
