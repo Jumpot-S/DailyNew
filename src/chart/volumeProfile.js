@@ -17,6 +17,7 @@ export function computeProfile(bars, from, to, rows) {
   if (!(max > min)) return null;
   const step = (max - min) / rows;
   const vol = new Array(rows).fill(0);
+  const up = new Array(rows).fill(0); // ปริมาณจากแท่งขึ้น (ฝั่งซื้อ)
   for (let i = lo; i <= hi; i++) {
     const b = bars[i];
     const v = b.volume || 0;
@@ -24,7 +25,11 @@ export function computeProfile(bars, from, to, rows) {
     const r0 = Math.min(rows - 1, Math.floor((b.low - min) / step));
     const r1 = Math.min(rows - 1, Math.floor((b.high - min) / step));
     const n = r1 - r0 + 1;
-    for (let r = r0; r <= r1; r++) vol[r] += v / n;
+    const bull = b.close >= b.open;
+    for (let r = r0; r <= r1; r++) {
+      vol[r] += v / n;
+      if (bull) up[r] += v / n;
+    }
   }
   let poc = 0;
   for (let r = 1; r < rows; r++) if (vol[r] > vol[poc]) poc = r;
@@ -39,7 +44,7 @@ export function computeProfile(bars, from, to, rows) {
     if (up >= dn) acc += vol[++b];
     else acc += vol[--a];
   }
-  return { min, max, step, vol, poc, vah: b, val: a, maxVol: vol[poc] };
+  return { min, max, step, vol, up, poc, vah: b, val: a, maxVol: vol[poc] };
 }
 
 export class VolumeProfile {
@@ -121,10 +126,22 @@ export class VolumeProfile {
       const yBot = this.series.priceToCoordinate(prof.min + r * prof.step);
       if (yTop == null || yBot == null) continue;
       const bw = (v / prof.maxVol) * maxW;
-      const inVA = r >= prof.val && r <= prof.vah;
       const isHvn = v / prof.maxVol >= hvn;
-      ctx.fillStyle = isHvn ? 'rgba(250,204,21,.55)' : inVA ? 'rgba(96,125,230,.45)' : 'rgba(120,135,190,.28)';
-      ctx.fillRect(0, yTop + 0.5, bw, Math.max(1, yBot - yTop - 1));
+      const inVA = r >= prof.val && r <= prof.vah;
+      const rh = Math.max(1, yBot - yTop - 1);
+      if (isHvn) {
+        // HVN = เหลืองทั้งแท่ง
+        ctx.fillStyle = 'rgba(250,204,21,.6)';
+        ctx.fillRect(0, yTop + 0.5, bw, rh);
+      } else {
+        // ที่เหลือแยกสี: เขียว = ปริมาณจากแท่งขึ้น (ซื้อ) · แดง = ปริมาณจากแท่งลง (ขาย)
+        const bw1 = (prof.up[r] / v) * bw;
+        const a = inVA ? 0.62 : 0.4;
+        ctx.fillStyle = `rgba(34,197,94,${a})`;
+        ctx.fillRect(0, yTop + 0.5, bw1, rh);
+        ctx.fillStyle = `rgba(239,68,68,${a})`;
+        ctx.fillRect(bw1, yTop + 0.5, bw - bw1, rh);
+      }
     }
 
     const line = (price, color, label, dash) => {

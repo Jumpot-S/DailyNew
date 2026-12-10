@@ -148,9 +148,9 @@ export function openSettings(settings, onSave) {
           <div class="grid-fields" style="margin-top:8px">
             ${num('volumeProfile.rows', 'จำนวนแท่งราคา (rows)', s.volumeProfile.rows, 10, 200)}
             ${num('volumeProfile.widthPct', 'ความกว้างสูงสุด (% ของกราฟ)', s.volumeProfile.widthPct, 10, 60)}
-            ${num('volumeProfile.hvnPct', 'HVN: ≥ % ของ POC (สีทอง)', s.volumeProfile.hvnPct, 30, 100)}
+            ${num('volumeProfile.hvnPct', 'HVN: ≥ % ของ POC (สีเหลือง)', s.volumeProfile.hvnPct, 30, 100)}
           </div>
-          <p class="hint">คำนวณจากช่วงที่มองเห็นอยู่ เลื่อน/ซูมกราฟแล้วโปรไฟล์ปรับตามอัตโนมัติ · แท่งสีทอง = HVN (ราคามักรับ/ต้านที่โซนนี้)</p>
+          <p class="hint">คำนวณจากช่วงที่มองเห็นอยู่ เลื่อน/ซูมกราฟแล้วโปรไฟล์ปรับตามอัตโนมัติ · สีเหลือง = HVN (ราคามักรับ/ต้านที่โซนนี้) · เขียว = ปริมาณจากแท่งขึ้น (ซื้อ) · แดง = ปริมาณจากแท่งลง (ขาย)</p>
         </div>
 
         <div class="fieldset">
