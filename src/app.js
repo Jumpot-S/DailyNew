@@ -94,6 +94,12 @@ function recomputeSignal() {
   }
 }
 
+/** จำนวนแท่งที่ต้องโหลด: อย่างน้อยตามตั้งค่า และมากพอให้ MA คาบยาวสุดมีเส้นเหลือให้ดู (สูงสุด 5000) */
+function barsNeeded() {
+  const maxP = Math.max(0, ...state.settings.ma.filter((m) => m.enabled).map((m) => m.period | 0));
+  return Math.min(5000, Math.max(state.settings.candles, maxP + 500));
+}
+
 const TRADE_EVENT_TXT = { open: 'เปิดไม้ใหม่', tp: 'ถึง TP — เลื่อน Stop แล้ว', close: 'ปิดไม้แล้ว — รอสัญญาณใหม่' };
 function notifyTrade(event) {
   const el = $('signalPanel');
@@ -201,7 +207,8 @@ async function loadMarket(fit = true) {
   resetTicker();
   setStatus('', 'กำลังโหลดราคา');
   showChartError('');
-  const { symbol, timeframe, candles } = state.settings;
+  const { symbol, timeframe } = state.settings;
+  const candles = barsNeeded();
   // เปลี่ยนสินทรัพย์/TF → ล้างกราฟเก่าและแสดงสถานะกำลังโหลด
   if (fit) {
     state.bars = [];
@@ -249,7 +256,8 @@ async function loadMarket(fit = true) {
 
 let renderTimer = null;
 function startStream(token) {
-  const { symbol, timeframe, candles } = state.settings;
+  const { symbol, timeframe } = state.settings;
+  const candles = barsNeeded();
   const off = offsetOf();
   state.stopStream = streamKlines(
     symbol,
@@ -374,6 +382,11 @@ function applySettings(next) {
   drawBar.sync();
   if (marketChanged) {
     loadMarket(true);
+    return;
+  }
+  // MA คาบยาวขึ้น → ต้องมีแท่งย้อนหลังมากขึ้น: โหลดเพิ่ม (คงตำแหน่งที่ดูอยู่)
+  if (state.bars.length && state.bars.length < barsNeeded() && !state.loadedAll) {
+    loadMarket(false);
     return;
   }
   recomputeNews();

@@ -31,9 +31,9 @@ async function fetchWithTimeout(url, ms = 8000) {
   }
 }
 
-export async function fetchKlines(symbol, interval, limit = 1000) {
+async function fetchPage(symbol, interval, limit, endTime) {
   const m = marketOf(symbol);
-  const qs = `?symbol=${symbol}&interval=${interval}&limit=${Math.min(limit, m === BINANCE.futures ? 1500 : 1000)}`;
+  const qs = `?symbol=${symbol}&interval=${interval}&limit=${limit}${endTime ? `&endTime=${endTime}` : ''}`;
   let lastErr;
   for (const base of m.rest) {
     try {
@@ -45,6 +45,26 @@ export async function fetchKlines(symbol, interval, limit = 1000) {
     }
   }
   throw new Error(`โหลดราคา ${symbol} ไม่สำเร็จ (${lastErr?.message || 'network'})`);
+}
+
+/** โหลดแท่งเทียนย้อนหลัง limit แท่ง (เกินหน้าละ 1000/1500 → ดึงหลายหน้าต่อกันด้วย endTime) */
+export async function fetchKlines(symbol, interval, limit = 1000) {
+  const m = marketOf(symbol);
+  const page = m === BINANCE.futures ? 1500 : 1000;
+  let all = await fetchPage(symbol, interval, Math.min(limit, page));
+  // หน้าเก่ากว่านี้ดึงแบบพยายามเต็มที่ — พลาดก็ใช้เท่าที่ได้ (ไม่ให้กราฟทั้งตัวล่ม)
+  while (all.length < limit) {
+    try {
+      const older = await fetchPage(symbol, interval, Math.min(limit - all.length, page), all[0].ts - 1);
+      const firstTs = all[0].ts;
+      const fresh = older.filter((b) => b.ts < firstTs); // ป้องกันแท่งซ้ำ/เรียงผิด (ต้องเก่ากว่าชุดที่มีอยู่เท่านั้น)
+      if (fresh.length < 2) break;
+      all = fresh.concat(all);
+    } catch {
+      break;
+    }
+  }
+  return all;
 }
 
 const wsBar = (k) => ({

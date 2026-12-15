@@ -1,5 +1,5 @@
 // Service Worker: แคชไฟล์แอปเพื่อเปิดได้เร็ว/ออฟไลน์ (ราคาและข่าวยังต้องใช้เน็ต)
-const VERSION = 'v1.6.3';
+const VERSION = 'v1.7.0';
 const SHELL_CACHE = `goldchart-shell-${VERSION}`;
 const RUNTIME_CACHE = `goldchart-runtime-${VERSION}`;
 
@@ -35,6 +35,7 @@ const SHELL = [
   './src/chart/chartManager.js',
   './src/chart/smcOverlay.js',
   './src/chart/volumeProfile.js',
+  './src/chart/countdown.js',
   './src/ui/toolbar.js',
   './src/ui/signalPanel.js',
   './src/ui/newsPanel.js',

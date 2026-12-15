@@ -91,6 +91,7 @@ export const DEFAULT_SETTINGS = {
   },
   // เส้น Entry / TP / SL ที่ระบบแนะนำ
   // เครื่องมือวาด (เส้นเทรนด์ แนวนอน แนวตั้ง Fibo กล่อง)
+  countdown: true, // นับถอยหลังปิดแท่ง ใต้ป้ายราคา
   drawing: { showToolbar: true, magnet: true },
   plan: { showLines: true, showEntry: true, showTP: true, showSL: true, tpStep: 1 },
   // ปรับราคาให้ตรงกับโบรกของคุณ (+/- ดอลลาร์) แยกตามสินทรัพย์

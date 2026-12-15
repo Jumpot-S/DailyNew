@@ -30,7 +30,7 @@ export function openSettings(settings, onSave) {
     .map(
       (m, i) => `<div class="ma-row">
         <input type="checkbox" class="ma-check" data-path="ma.${i}.enabled" ${m.enabled ? 'checked' : ''} aria-label="เปิด MA ${i + 1}" style="accent-color:var(--gold);width:18px;height:18px"/>
-        <input type="number" data-path="ma.${i}.period" value="${m.period}" min="1" max="1000" aria-label="คาบ MA ${i + 1}" title="คาบ (Period)"/>
+        <input type="number" data-path="ma.${i}.period" value="${m.period}" min="1" max="5000" aria-label="คาบ MA ${i + 1}" title="คาบ (Period)"/>
         <select data-path="ma.${i}.type" aria-label="วิธีการ MA ${i + 1}" title="วิธีการ (Method)">${MA_TYPES.map((t) => `<option value="${t.id}" ${t.id === m.type ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
         <select data-path="ma.${i}.source" aria-label="ใช้กับ MA ${i + 1}" title="ใช้กับ (Apply to)">${PRICE_SOURCES.map((t) => `<option value="${t.id}" ${t.id === (m.source || 'close') ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
         <input type="color" data-path="ma.${i}.color" value="${m.color}" aria-label="สี MA ${i + 1}"/>
@@ -113,6 +113,7 @@ export function openSettings(settings, onSave) {
         <div class="fieldset">
           <h3>เครื่องมือวาด</h3>
           <div class="toggles">
+            ${sw('countdown', 'นับถอยหลังปิดแท่ง (ใต้ป้ายราคา)', s.countdown)}
             ${sw('drawing.showToolbar', 'แสดงกล่องเครื่องมือบนกราฟ', s.drawing.showToolbar)}
             ${sw('drawing.magnet', 'แม่เหล็ก (ดูดเข้าราคา O/H/L/C)', s.drawing.magnet)}
           </div>
