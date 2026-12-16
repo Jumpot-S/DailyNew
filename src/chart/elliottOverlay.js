@@ -220,8 +220,9 @@ export class ElliottOverlay {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
       ctx.textAlign = 'right';
-      ctx.textBaseline = 'top';
-      ctx.fillText('Elliott · ยังไม่พบโครงสร้างคลื่นที่ผ่านกฎ (ลองปรับความละเอียด/TF)', w - psW - 8, 10);
+      ctx.textBaseline = 'bottom';
+      // ข้อความสั้น ไม่ทับ legend: วางมุมล่างขวา
+      ctx.fillText(w < 600 ? 'Elliott · ไม่พบคลื่นที่ผ่านกฎ' : 'Elliott · ยังไม่พบโครงสร้างคลื่นที่ผ่านกฎ (ลองปรับความละเอียด/TF)', w - psW - 8, h - 12);
     }
     ctx.restore();
   }

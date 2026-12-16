@@ -70,12 +70,12 @@ export function analyzeElliott(bars, opts = {}) {
 
   // ขนาดขั้นต่ำของโครงสร้าง: กันนับคลื่นจิ๋วที่เป็นแค่ noise (เทียบกับช่วงเฉลี่ยของแท่ง)
   const avgRange = sub.reduce((acc, b) => acc + (b.high - b.low), 0) / sub.length;
-  const minSpan = avgRange * (opts.minSpanBars || 8);
+  const minSpan = avgRange * (opts.minSpanBars || 5);
 
   // รวบรวมตัวเลือกจาก pivot ท้ายๆ แล้วเลือกโครงสร้าง "ใหญ่สุด" ที่ยังใหม่อยู่
   let best = null;
   let bestScore = -1;
-  for (let e = piv.length - 1; e >= Math.max(3, piv.length - 6); e--) {
+  for (let e = piv.length - 1; e >= Math.max(3, piv.length - 12); e--) {
     for (const n of [6, 5, 4]) {
       const s0 = e - n + 1;
       if (s0 < 0) continue;
@@ -85,7 +85,7 @@ export function analyzeElliott(bars, opts = {}) {
       if (n === 4 && len(seg[2], seg[3]) < len(seg[0], seg[1])) continue;
       const span = len(seg[0], seg[n - 1]);
       if (span < minSpan) continue;
-      const score = span * (n === 6 ? 1.15 : 1);
+      const score = span * (n === 6 ? 1.15 : 1) * 0.92 ** (piv.length - 1 - e); // ใหญ่กว่า + ใหม่กว่า = ดีกว่า
       if (score > bestScore) {
         bestScore = score;
         best = { seg, dir, n, s: s0, e };
