@@ -75,6 +75,8 @@ export const DEFAULT_SETTINGS = {
     enabled: true, k: 14, kSmooth: 3, d: 3, overbought: 80, oversold: 20,
     lines: { k: true, d: true, kColor: '#38bdf8', dColor: '#f472b6' },
     levels: { show: true, values: '80,20', color: '#8b93a7', style: 'dashed' } },
+  // Elliott Wave อัตโนมัติ (Impulse 1-2-3-4-5 + แก้ A-B-C) จาก pivot — depth = ความละเอียด (ยิ่งมากยิ่งเป็นคลื่นใหญ่)
+  elliott: { enabled: false, depth: 6, lookback: 800, showZigzag: true, showTargets: true },
   // Volume Profile (VPVR) ชิดซ้ายของกราฟ คำนวณจากช่วงที่มองเห็น
   volumeProfile: { enabled: true, rows: 48, widthPct: 28, hvnPct: 70, showPOC: true, showVA: true },
   // VWAP รายวัน (รีเซ็ตทุก 00:00 UTC) — ใช้กับ TF ต่ำกว่า 1D

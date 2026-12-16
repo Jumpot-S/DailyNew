@@ -155,6 +155,19 @@ export function openSettings(settings, onSave) {
         </div>
 
         <div class="fieldset">
+          <h3>Elliott Wave (อัตโนมัติ) ${sw('elliott.enabled', '', s.elliott.enabled)}</h3>
+          <div class="toggles">
+            ${sw('elliott.showTargets', 'เป้าหมาย Fibonacci + จุดยกเลิก', s.elliott.showTargets)}
+            ${sw('elliott.showZigzag', 'เส้น Zigzag โครงรวม', s.elliott.showZigzag)}
+          </div>
+          <div class="grid-fields" style="margin-top:8px">
+            ${num('elliott.depth', 'ความละเอียด (แท่งซ้าย-ขวาของ pivot)', s.elliott.depth, 2, 30)}
+            ${num('elliott.lookback', 'ดูย้อนหลัง (แท่ง)', s.elliott.lookback, 100, 3000, 50)}
+          </div>
+          <p class="hint">หา Impulse 1-2-3-4-5 ล่าสุดที่ผ่านกฎ (W2 ไม่ย่อเกินต้นคลื่น 1 · W3 ไม่สั้นสุด · W4 ไม่ล้ำโซน W1) แล้วต่อด้วยคลื่นแก้ A-B-C · ค่า depth มาก = นับคลื่นใหญ่ขึ้น (เหมาะ TF สูง) · เป็นการประมาณอัตโนมัติ ไม่ใช่คำตอบตายตัว</p>
+        </div>
+
+        <div class="fieldset">
           <h3>VWAP รายวัน ${sw('vwap.enabled', '', s.vwap.enabled)}</h3>
           <div class="grid-fields">
             <label class="field">สี<input type="color" data-path="vwap.color" value="${s.vwap.color}"/></label>

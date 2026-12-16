@@ -4,6 +4,7 @@ import { baseChartOptions, palette } from './theme.js';
 import { SmcOverlay } from './smcOverlay.js';
 import { VolumeProfile } from './volumeProfile.js';
 import { Countdown } from './countdown.js';
+import { ElliottOverlay } from './elliottOverlay.js';
 import { fmtPrice } from '../core/format.js';
 import { MA_TYPES, PRICE_SOURCES } from '../core/config.js';
 import { stopPrice } from '../analysis/tradeTracker.js';
@@ -66,6 +67,7 @@ export class ChartManager {
     this.vwapSeries = this.main.addLineSeries({ lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, visible: false, title: 'VWAP' });
     this.vp = new VolumeProfile(els.main, this.main, this.candles);
     this.countdown = new Countdown(els.main, this.main, this.candles);
+    this.elliott = new ElliottOverlay(els.main, this.main, this.candles);
     this.overlay = new SmcOverlay(els.main, this.main, this.candles);
     this.planLines = [];
 
@@ -332,6 +334,7 @@ export class ChartManager {
     this.vwapSeries.setData(bars.map((_, i) => pt(bars, ind.vwap, i)));
     this.vp.set(bars, settings.volumeProfile);
     this.countdown.set(bars, settings.timeframe, settings.countdown);
+    this.elliott.set(bars, settings.elliott, true);
     this.overlay.set(smc, settings.smc, bars.length);
     this.renderLegend(bars.length - 1);
   }
@@ -374,6 +377,7 @@ export class ChartManager {
     this.vwapSeries.update(pt(bars, ind.vwap, i));
     this.vp.set(bars, settings.volumeProfile);
     this.countdown.set(bars, settings.timeframe, settings.countdown);
+    this.elliott.set(bars, settings.elliott, false);
     if (smc) this.overlay.set(smc, settings.smc, bars.length);
     this.renderLegend(i);
   }
@@ -426,6 +430,7 @@ export class ChartManager {
     this.overlay.set(null, null, 0);
     this.vp.set([], null);
     this.countdown.set([], '1h', false);
+    this.elliott.set([], null, true);
     this.vwapSeries.setData([]);
     if (this.els.legend) this.els.legend.innerHTML = '';
     this.resetPriceScales();
