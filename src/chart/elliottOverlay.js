@@ -37,7 +37,15 @@ export class ElliottOverlay {
     } else if (force || now - this.lastCalc > 2000) {
       this.lastCalc = now;
       try {
-        this.result = analyzeElliott(this.bars, { depth: opts.depth, lookback: opts.lookback });
+        // ไม่พบที่ความละเอียดที่ตั้งไว้ → ลองลดความละเอียดลงทีละ 2 (ขั้นต่ำ 3) เพื่อให้ทุก TF มีโอกาสเห็นคลื่น
+        let used = opts.depth;
+        let res = analyzeElliott(this.bars, { depth: used, lookback: opts.lookback });
+        while (!res?.impulse && used > 3) {
+          used = Math.max(3, used - 2);
+          res = analyzeElliott(this.bars, { depth: used, lookback: opts.lookback });
+        }
+        if (res) res.depthUsed = used;
+        this.result = res;
       } catch (e) {
         console.warn('[elliott]', e);
         this.result = null;
@@ -181,15 +189,17 @@ export class ElliottOverlay {
       // สรุปมุมซ้ายล่างของกราฟ
       const r = im.ratios;
       const fmt = (v) => (v != null ? `${(v * 100).toFixed(0)}%` : '–');
+      const narrow = w < 600;
       const lines = [
-        `Elliott · ${im.dir > 0 ? '▲ Impulse ขึ้น' : '▼ Impulse ลง'} · ${im.cur}`,
+        narrow ? `Elliott ${im.dir > 0 ? '▲' : '▼'} ${im.cur}` : `Elliott · ${im.dir > 0 ? '▲ Impulse ขึ้น' : '▼ Impulse ลง'} · ${im.cur}`,
         im.verdict,
         `W2 ย่อ ${fmt(r.w2)} · W3 ${r.w3 != null ? r.w3.toFixed(2) + '×W1' : '–'}${r.w4 != null ? ` · W4 ย่อ ${fmt(r.w4)}` : ''}${r.w5 != null ? ` · W5 ${r.w5.toFixed(2)}×W1` : ''}`,
-      ].filter(Boolean);
+      ].filter(Boolean).slice(0, narrow ? 1 : 3);
+      if (this.result.depthUsed && this.result.depthUsed !== o.depth && !narrow) lines.push(`(ความละเอียดอัตโนมัติ = ${this.result.depthUsed})`);
       ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
       const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16;
       const bx = Math.max(8, w - psW - tw - 8); // มุมขวาบน ไม่ชนป้าย SMC/กล่องเครื่องมือฝั่งซ้าย
-      const by = 8;
+      const by = narrow ? h - 34 : 8; // มือถือ: ย้ายลงล่างขวา ไม่ทับป้ายราคา/legend
       ctx.fillStyle = 'rgba(15,17,23,.82)';
       ctx.strokeStyle = col;
       ctx.lineWidth = 1;
