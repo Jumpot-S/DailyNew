@@ -8,7 +8,7 @@ export class ZoneOverlay {
     this.container = container;
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'smc-overlay';
-    this.canvas.style.zIndex = 0;
+    this.canvas.style.zIndex = 1;
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d');
     this.bars = [];
