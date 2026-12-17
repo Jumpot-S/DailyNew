@@ -155,6 +155,19 @@ export function openSettings(settings, onSave) {
         </div>
 
         <div class="fieldset">
+          <h3>โซน Supply / Demand ${sw('zones.enabled', '', s.zones.enabled)}</h3>
+          <div class="toggles">
+            ${sw('zones.showTested', 'แสดงโซนที่ถูกทดสอบแล้ว', s.zones.showTested)}
+            ${sw('zones.showBroken', 'แสดงโซนที่พังแล้ว (จาง)', s.zones.showBroken)}
+          </div>
+          <div class="grid-fields" style="margin-top:8px">
+            ${num('zones.strength', 'ความแรง impulse (× ATR)', s.zones.strength, 0.8, 5, 0.1)}
+            ${num('zones.maxZones', 'จำนวนโซนต่อฝั่ง', s.zones.maxZones, 1, 10)}
+          </div>
+          <p class="hint">🟩 Demand = โซนที่แรงซื้อเคยพุ่งออก (รอซื้อ) · 🟥 Supply = โซนที่แรงขายเคยพุ่งลง (รอขาย) · กรอบทึบ = ยังไม่เคยถูกทดสอบ (แข็งแรงสุด) · กรอบประ = ถูกทดสอบแล้ว · พังเมื่อราคาปิดทะลุโซน</p>
+        </div>
+
+        <div class="fieldset">
           <h3>Elliott Wave (อัตโนมัติ) ${sw('elliott.enabled', '', s.elliott.enabled)}</h3>
           <div class="toggles">
             ${sw('elliott.showTargets', 'เป้าหมาย Fibonacci + จุดยกเลิก', s.elliott.showTargets)}
