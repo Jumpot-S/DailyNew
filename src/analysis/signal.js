@@ -1,3 +1,4 @@
+import { findZones } from '../zones/supplyDemand.js';
 // รวมสัญญาณจาก MA / MACD / RSI / Stochastic / SMC / ข่าว เป็นคะแนน -100..100
 
 const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
@@ -128,23 +129,97 @@ export function buildSignal({ bars, ind, smc, settings, news, world }) {
   else if (score <= -40) verdict = 'STRONG_SELL';
   else if (score <= -15) verdict = 'SELL';
 
-  return { score, verdict, parts, plan: tradePlan(verdict, close, last(ind.atr), smc) };
+  return { score, verdict, parts, plan: tradePlan(verdict, close, last(ind.atr), smc, bars, settings) };
 }
 
-function tradePlan(verdict, close, atrVal, smc) {
+// ---------- แผนไม้: SL / TP คำนวณได้หลายแบบ (ตั้งค่าที่ plan.*) ----------
+export const SL_MODES = [
+  ['atr', 'ATR ล้วน (ห่าง N × ATR)'],
+  ['ob', 'ขอบ Order Block'],
+  ['sd', 'ขอบโซน Supply / Demand'],
+  ['fvg', 'ขอบ FVG'],
+  ['swing', 'Swing High / Low ล่าสุด'],
+  ['auto', 'อัตโนมัติ: โครงสร้างที่ใกล้สุดจากแหล่งที่เลือก'],
+];
+export const TP_MODES = [
+  ['rr', 'ตามระยะ SL (× R)'],
+  ['atr', 'ตาม ATR (N × ATR ต่อขั้น)'],
+  ['zone', 'TP1 ที่แนวตรงข้ามถัดไป (โซน/OB/FVG/Swing)'],
+];
+const SRC_LABEL = { ob: 'Order Block', sd: 'โซน S/D', fvg: 'FVG', swing: 'Swing' };
+
+// ระดับโครงสร้างฝั่ง "รับ" (ใช้วาง SL) และฝั่ง "ต้าน" (ใช้วางเป้า) ของแต่ละแหล่ง
+function levels(src, dir, close, smc, zones) {
+  const out = [];
+  if (src === 'ob') (smc?.orderBlocks || []).forEach((o) => out.push({ dir: o.dir, top: o.top, bottom: o.bottom }));
+  if (src === 'fvg') (smc?.fvg || []).forEach((g) => out.push({ dir: g.dir, top: g.top, bottom: g.bottom }));
+  if (src === 'sd') (zones || []).forEach((z) => out.push({ dir: z.type === 'demand' ? 1 : -1, top: z.top, bottom: z.bottom }));
+  const protect = []; // ระดับที่ใช้เป็น SL: ฝั่งเดียวกับไม้
+  const target = []; // ระดับที่ใช้เป็นเป้า: ฝั่งตรงข้าม
+  out.forEach((x) => {
+    if (x.dir === dir) {
+      const lv = dir > 0 ? x.bottom : x.top;
+      if (dir > 0 ? lv < close : lv > close) protect.push(lv);
+    } else {
+      const lv = dir > 0 ? x.bottom : x.top;
+      if (dir > 0 ? lv > close : lv < close) target.push(lv);
+    }
+  });
+  if (src === 'swing' && smc?.swings) {
+    const lows = smc.swings.lows || [];
+    const highs = smc.swings.highs || [];
+    const mine = (dir > 0 ? lows : highs).filter((w) => (dir > 0 ? w.price < close : w.price > close)).slice(-3);
+    mine.forEach((w) => protect.push(w.price));
+    const opp = (dir > 0 ? highs : lows).filter((w) => (dir > 0 ? w.price > close : w.price < close)).slice(-3);
+    opp.forEach((w) => target.push(w.price));
+  }
+  return { protect, target };
+}
+
+export function tradePlan(verdict, close, atrVal, smc, bars, settings) {
   if (!atrVal || verdict === 'NEUTRAL') return null;
+  const o = { slMode: 'auto', slAtr: 1.5, slBuf: 0.2, slMin: 0.5, slMax: 3, srcOB: true, srcSD: true, srcFVG: false, srcSwing: false, tpMode: 'rr', tpStep: 1, tpAtr: 1.5, ...(settings?.plan || {}) };
   const dir = verdict.includes('BUY') ? 1 : -1;
-  let sl = close - dir * 1.5 * atrVal;
-  // ถ้ามี OB ฝั่งเดียวกันใกล้ๆ ใช้ขอบ OB เป็น SL
-  const ob = smc?.orderBlocks
-    .filter((o) => o.dir === dir && (dir > 0 ? o.bottom < close : o.top > close))
-    .sort((a, b) => Math.abs(close - (dir > 0 ? a.bottom : a.top)) - Math.abs(close - (dir > 0 ? b.bottom : b.top)))[0];
-  if (ob) {
-    const obSl = dir > 0 ? ob.bottom - 0.2 * atrVal : ob.top + 0.2 * atrVal;
-    if (Math.abs(close - obSl) <= 3 * atrVal) sl = obSl;
+  const nearest = (arr) => arr.slice().sort((a, b) => Math.abs(close - a) - Math.abs(close - b));
+  let zones = [];
+  try {
+    const zs = settings?.zones || {};
+    zones = findZones(bars, { strength: zs.strength || 1.6, lookback: zs.lookback || 600, maxZones: 10, showTested: true, showBroken: false });
+  } catch {
+    zones = [];
+  }
+  const srcOn = o.slMode === 'auto' ? ['ob', 'sd', 'fvg', 'swing'].filter((k) => o['src' + ({ ob: 'OB', sd: 'SD', fvg: 'FVG', swing: 'Swing' })[k]]) : o.slMode === 'atr' ? [] : [o.slMode];
+  // ---- SL ----
+  let sl = close - dir * o.slAtr * atrVal;
+  let slBy = `${o.slAtr}×ATR`;
+  const cand = [];
+  srcOn.forEach((k) => levels(k, dir, close, smc, zones).protect.forEach((lv) => {
+    const sLv = lv - dir * o.slBuf * atrVal;
+    const d = Math.abs(close - sLv) / atrVal;
+    if (d >= o.slMin && d <= o.slMax) cand.push({ sLv, k, d });
+  }));
+  cand.sort((a, b) => a.d - b.d);
+  if (cand[0]) {
+    sl = cand[0].sLv;
+    slBy = `${SRC_LABEL[cand[0].k]} (${cand[0].d.toFixed(1)}×ATR)`;
   }
   const risk = Math.abs(close - sl);
-  return { dir, entry: close, sl, tp1: close + dir * risk * 1.5, tp2: close + dir * risk * 3, atr: atrVal };
+  // ---- TP (ระยะห่างต่อขั้น) ----
+  let step = risk * (Number(o.tpStep) || 1);
+  let tpBy = `${Number(o.tpStep) || 1}R`;
+  if (o.tpMode === 'atr') {
+    step = (Number(o.tpAtr) || 1.5) * atrVal;
+    tpBy = `${o.tpAtr}×ATR`;
+  } else if (o.tpMode === 'zone') {
+    const tg = [];
+    ['ob', 'sd', 'fvg', 'swing'].forEach((k) => levels(k, dir, close, smc, zones).target.forEach((lv) => tg.push({ k, d: Math.abs(lv - close) })));
+    const ok = tg.filter((x) => x.d >= 0.8 * risk).sort((a, b) => a.d - b.d)[0];
+    if (ok) {
+      step = ok.d;
+      tpBy = `แนว ${SRC_LABEL[ok.k]}`;
+    } else tpBy = `${Number(o.tpStep) || 1}R (ไม่พบแนวตรงข้าม)`;
+  }
+  return { dir, entry: close, sl, step, slBy, tpBy, tp1: close + dir * step, tp2: close + dir * step * 2, atr: atrVal };
 }
 
 export const VERDICT_TEXT = {

@@ -1,4 +1,5 @@
 // หน้าต่างตั้งค่า Indicator / SMC / ข่าว
+import { SL_MODES, TP_MODES } from '../analysis/signal.js';
 import { MA_TYPES, PRICE_SOURCES, LINE_STYLES, SYMBOLS } from '../core/config.js';
 import { resetSettings } from '../core/storage.js';
 
@@ -126,7 +127,27 @@ export function openSettings(settings, onSave) {
             ${sw('plan.showTP', 'TP ขั้นบันได', s.plan.showTP)}
             ${sw('plan.showSL', 'SL / Stop', s.plan.showSL)}
           </div>
-          <div class="grid-fields">${num('plan.tpStep', 'ระยะห่างแต่ละ TP (× ระยะ SL)', s.plan.tpStep ?? 1, 0.25, 10, 0.25)}</div>
+          <h4 style="margin:10px 0 4px;font-size:.9em">วิธีคำนวณ SL</h4>
+          <label class="field">วิธี<select class="input" data-path="plan.slMode">${SL_MODES.map(([v, l]) => `<option value="${v}" ${v === s.plan.slMode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <div class="toggles">
+            ${sw('plan.srcOB', 'Order Block', s.plan.srcOB)}
+            ${sw('plan.srcSD', 'โซน S/D', s.plan.srcSD)}
+            ${sw('plan.srcFVG', 'FVG', s.plan.srcFVG)}
+            ${sw('plan.srcSwing', 'Swing', s.plan.srcSwing)}
+          </div>
+          <div class="grid-fields">
+            ${num('plan.slAtr', 'SL แบบ ATR (× ATR)', s.plan.slAtr, 0.3, 10, 0.1)}
+            ${num('plan.slBuf', 'เผื่อหลังโครงสร้าง (× ATR)', s.plan.slBuf, 0, 3, 0.05)}
+            ${num('plan.slMin', 'SL ใกล้สุด (× ATR)', s.plan.slMin, 0, 5, 0.1)}
+            ${num('plan.slMax', 'SL ไกลสุด (× ATR)', s.plan.slMax, 0.5, 15, 0.5)}
+          </div>
+          <p class="hint">แหล่งโครงสร้างใช้เมื่อเลือก "อัตโนมัติ" · ถ้าไม่พบโครงสร้างที่อยู่ในช่วงใกล้สุด–ไกลสุด จะกลับไปใช้ SL แบบ ATR</p>
+          <h4 style="margin:10px 0 4px;font-size:.9em">วิธีคำนวณ TP</h4>
+          <label class="field">วิธี<select class="input" data-path="plan.tpMode">${TP_MODES.map(([v, l]) => `<option value="${v}" ${v === s.plan.tpMode ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <div class="grid-fields">
+            ${num('plan.tpStep', 'ระยะต่อขั้น (× ระยะ SL)', s.plan.tpStep ?? 1, 0.25, 10, 0.25)}
+            ${num('plan.tpAtr', 'ระยะต่อขั้นแบบ ATR (× ATR)', s.plan.tpAtr, 0.3, 20, 0.1)}
+          </div>
           <p class="hint">ถึง TP1 → เลื่อน Stop มาที่ Entry · ถึง TP2 → Stop ที่ TP1 … ย้อนโดน Stop = ปิดไม้ แล้วรอสัญญาณใหม่</p>
         </div>
 

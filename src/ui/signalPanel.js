@@ -104,7 +104,7 @@ function renderTrade({ trade, history, price, d, settings, verdict }) {
         <div><span>เข้าเมื่อ</span><b class="small">${fmtDateTime(t.openWall)}</b></div>
       </div>
       <div class="tp-ladder">${steps}</div>
-      <div class="trade-foot"><small>TP ห่างกันขั้นละ ${fmtPrice(t.step, d)} · ย้อนกลับ 1 ขั้น = ปิดไม้</small>
+      <div class="trade-foot"><small>SL: ${t.slBy || '—'} · TP ห่างขั้นละ ${fmtPrice(t.step, d)} (${t.tpBy || '—'}) · ย้อนกลับ 1 ขั้น = ปิดไม้</small>
         <button class="link-btn" id="resetTrade" type="button">ยกเลิกไม้</button></div>
     </div>${hist}`;
 }

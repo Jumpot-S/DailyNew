@@ -98,7 +98,7 @@ export const DEFAULT_SETTINGS = {
   // เครื่องมือวาด (เส้นเทรนด์ แนวนอน แนวตั้ง Fibo กล่อง)
   countdown: true, // นับถอยหลังปิดแท่ง ใต้ป้ายราคา
   drawing: { showToolbar: true, magnet: true },
-  plan: { showLines: true, showEntry: true, showTP: true, showSL: true, tpStep: 1 },
+  plan: { showLines: true, showEntry: true, showTP: true, showSL: true, tpStep: 1, slMode: 'auto', slAtr: 1.5, slBuf: 0.2, slMin: 0.5, slMax: 3, srcOB: true, srcSD: true, srcFVG: false, srcSwing: false, tpMode: 'rr', tpAtr: 1.5 },
   // ปรับราคาให้ตรงกับโบรกของคุณ (+/- ดอลลาร์) แยกตามสินทรัพย์
   priceOffset: {},
   news: {
