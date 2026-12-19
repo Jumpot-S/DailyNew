@@ -13,6 +13,7 @@ export const SYMBOLS = [
   { id: 'XAGUSDT', label: 'XAG/USD (Silver Perp)', market: 'futures', group: 'โลหะ' },
   { id: 'BTCUSDT', label: 'BTC/USDT (Perp)', market: 'futures', group: 'อื่นๆ' },
   { id: 'ETHUSDT', label: 'ETH/USDT (Perp)', market: 'futures', group: 'อื่นๆ' },
+  { id: 'BNBUSDT', label: 'BNB/USDT (Perp)', market: 'futures', group: 'อื่นๆ' },
 ];
 
 export const TIMEFRAMES = [
