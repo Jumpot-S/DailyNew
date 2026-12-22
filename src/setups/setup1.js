@@ -3,7 +3,7 @@
 //  02 EMA 20/50/200              → ยืนยันเทรนด์
 //  03 Resistance & Supply        → ไม่ไล่ราคา รอราคากลับมาที่โซน
 //  04 Price Action (M1)          → Engulfing / แท่งถอดไส้ ยืนยันจุดเข้า
-//  05 Breakout & Retest          → trendline M5/M15 ใช้ "เติมออเดอร์"
+//  05 Breakout & Retest          → trendline M5 + M15 (ผ่านเมื่อกรอบใดกรอบหนึ่งเจอ) ใช้ "เติมออเดอร์"
 //  06 S/R Flip                   → แนวรับเดิมกลายเป็นแนวต้าน ใช้ "เติมออเดอร์"
 //  07 Run Trend                  → ถือต่อตราบโครงสร้างยังไม่เสีย
 // เงื่อนไขเปิดไม้แรก = ข้อ 01–04 ผ่านครบ · ข้อ 05/06 = สัญญาณเติมไม้ · ข้อ 07 = ตัดสินใจถือ/ปิด
@@ -22,7 +22,7 @@ export const SETUP_DIRS = [
   ['auto', 'อัตโนมัติ ตามโครงสร้าง H4'],
 ];
 /** ข้อมูลหลายกรอบเวลาที่ Setup 1 ต้องใช้ */
-export const SETUP1_WANT = { '1m': 200, '15m': 400, '1h': 500, '4h': 400, '1d': 300 };
+export const SETUP1_WANT = { '1m': 200, '5m': 400, '15m': 400, '1h': 500, '4h': 400, '1d': 300 };
 
 const last = (a) => a[a.length - 1];
 const sign = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
@@ -131,7 +131,7 @@ function srFlip(bars, dir, a) {
 }
 
 /** ประเมิน Setup 1 ทั้ง 7 ข้อ → { dir, items[], ready, plan } */
-export function evaluateSetup1({ bars, ind, smc, settings, tf, htf, m1, m15 }) {
+export function evaluateSetup1({ bars, ind, smc, settings, tf, htf, m1, m5, m15 }) {
   const items = [];
   const price = last(bars).close;
   const a = last(ind.atr) || 1;
@@ -179,13 +179,24 @@ export function evaluateSetup1({ bars, ind, smc, settings, tf, htf, m1, m15 }) {
   const pa = priceAction(m1, dir);
   items.push({ no: '04', title: 'Price Action (M1)', ok: pa === null ? null : !!pa.what, detail: pa === null ? 'รอข้อมูล M1…' : pa.what ? `${pa.what} บน M1 (${pa.ago === 0 ? 'แท่งล่าสุดที่ปิด' : pa.ago + ' แท่งก่อน'})` : `ยังไม่มี ${dir < 0 ? 'Bearish Engulfing / ถอดไส้บน' : 'Bullish Engulfing / ถอดไส้ล่าง'} ใน M1` });
   // 05/06 (M5/M15)
-  const rBars = tf === '5m' || tf === '15m' ? bars : m15;
-  const rTf = tf === '5m' || tf === '15m' ? tf : '15m';
-  const ra = rBars && rBars.length > 30 ? last(atrFn(rBars, 14)) || a : a;
-  const br = rBars && rBars.length > 30 ? breakRetest(rBars, dir, ra) : { ok: null, detail: 'รอข้อมูล M15…' };
-  items.push({ no: '05', title: `Breakout & Retest (${rTf})`, ok: br.ok, detail: br.detail, addon: true });
-  const fl = rBars && rBars.length > 30 ? srFlip(rBars, dir, ra) : { ok: null, detail: 'รอข้อมูล M15…' };
-  items.push({ no: '06', title: `S/R Flip (${rTf})`, ok: fl.ok, detail: fl.detail, addon: true });
+  // M5 และ M15 ตรวจพร้อมกัน — ผ่านเมื่อกรอบใดกรอบหนึ่งเจอ และบอกว่าเจอจากกรอบไหน
+  const frames = [
+    ['M5', tf === '5m' ? bars : m5],
+    ['M15', tf === '15m' ? bars : m15],
+  ];
+  const scan = (fn) => {
+    const res = frames.map(([name, b]) => {
+      if (!b || b.length < 30) return { name, ok: null, detail: 'รอข้อมูล…' };
+      const fa = last(atrFn(b, 14)) || a;
+      return { name, ...fn(b, dir, fa) };
+    });
+    const hit = res.filter((r) => r.ok === true);
+    if (hit.length) return { ok: true, detail: `พบที่ ${hit.map((r) => r.name).join(' + ')}: ${hit[0].detail}` };
+    if (res.every((r) => r.ok === null)) return { ok: null, detail: 'รอข้อมูล M5/M15…' };
+    return { ok: false, detail: res.map((r) => `${r.name}: ${r.detail}`).join(' · ') };
+  };
+  items.push({ no: '05', title: 'Breakout & Retest (M5/M15)', ...scan(breakRetest), addon: true });
+  items.push({ no: '06', title: 'S/R Flip (M5/M15)', ...scan(srFlip), addon: true });
   // 07
   let intact = null;
   if (h1 && h4) {

@@ -34,7 +34,7 @@ const state = {
   signal: null,
   world: { index: null, day: null, today: null, selected: null, loading: false, error: '' },
   stopStream: null,
-  setupData: { htf: {}, m1: null, m15: null },
+  setupData: { htf: {}, m1: null, m5: null, m15: null },
   setupResult: null,
   loadToken: 0,
 };
@@ -94,7 +94,7 @@ function recomputeSignal() {
   state.setupResult = null;
   if (state.settings.setup?.active === 'setup1' && state.ind && state.bars.length) {
     try {
-      const r = evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: state.setupData.htf, m1: state.setupData.m1, m15: state.setupData.m15 });
+      const r = evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: state.setupData.htf, m1: state.setupData.m1, m5: state.setupData.m5, m15: state.setupData.m15 });
       state.setupResult = r;
       trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null };
     } catch (e) {
@@ -431,6 +431,7 @@ async function refreshSetupData() {
     state.setupData = {
       htf: { h1: analyzeHTF(sh(raw['1h']), len), h4: analyzeHTF(sh(raw['4h']), len), d1: analyzeHTF(sh(raw['1d']), len) },
       m1: sh(raw['1m']),
+      m5: sh(raw['5m']),
       m15: sh(raw['15m']),
     };
     recomputeSignal();

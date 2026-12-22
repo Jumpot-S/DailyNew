@@ -51,7 +51,7 @@ export function openSettings(settings, onSave) {
           <h3>Setup สำเร็จรูป (ตั้งค่าให้ทั้งชุด)</h3>
           <label class="field">เลือก Setup<select class="input" data-path="setup.active">${SETUPS.map((x) => `<option value="${x.id}" ${x.id === s.setup.active ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
           <label class="field">ทิศทางที่เทรด<select class="input" data-path="setup.dir">${SETUP_DIRS.map(([v, l]) => `<option value="${v}" ${v === s.setup.dir ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          <p class="hint"><b>Setup 1</b> เมื่อกด "บันทึก" แอปจะตั้งให้: EMA 20/50/200 · SMC ครบ · โซน Supply/Demand · กรอบเวลา M15 (หรือ M5) แล้วแสดงเช็กลิสต์ 7 ข้อในหน้า "สัญญาณ": ① โครงสร้าง H1/H4/D1 ② EMA ③ รอราคากลับเข้าโซน Supply ④ Price Action M1 ⑤ Breakout &amp; Retest ⑥ S/R Flip ⑦ Run Trend · เปิดไม้เมื่อข้อ ①–④ ผ่านครบ (SL หลังโซน, TP ขั้นบันได) · ข้อ ⑤⑥ = สัญญาณเติมไม้ · เลือก "ไม่ใช้ Setup" เพื่อคืนค่าที่ตั้งไว้เดิม</p>
+          <p class="hint"><b>Setup 1</b> เมื่อกด "บันทึก" แอปจะตั้งให้: EMA 20/50/200 · SMC ครบ · โซน Supply/Demand · กรอบเวลา M15 (หรือ M5) แล้วแสดงเช็กลิสต์ 7 ข้อในหน้า "สัญญาณ": ① โครงสร้าง H1/H4/D1 ② EMA ③ รอราคากลับเข้าโซน Supply ④ Price Action M1 ⑤ Breakout &amp; Retest ⑥ S/R Flip (ตรวจ M5 และ M15 พร้อมกัน ผ่านเมื่อกรอบใดกรอบหนึ่งเจอ) ⑦ Run Trend · เปิดไม้เมื่อข้อ ①–④ ผ่านครบ (SL หลังโซน, TP ขั้นบันได) · ข้อ ⑤⑥ = สัญญาณเติมไม้ · เลือก "ไม่ใช้ Setup" เพื่อคืนค่าที่ตั้งไว้เดิม</p>
         </div>
 
         <div class="fieldset">
