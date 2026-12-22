@@ -8,6 +8,8 @@ import { computeIndicators } from './indicators/index.js';
 import { analyzeSMC } from './smc/index.js';
 import { summarizeNews } from './analysis/newsImpact.js';
 import { buildSignal } from './analysis/signal.js';
+import { getMTF } from './data/mtf.js';
+import { SETUP1_WANT, analyzeHTF, evaluateSetup1 } from './setups/setup1.js';
 import { TradeTracker } from './analysis/tradeTracker.js';
 import { ChartManager } from './chart/chartManager.js';
 import { DrawingLayer } from './drawing/layer.js';
@@ -32,6 +34,8 @@ const state = {
   signal: null,
   world: { index: null, day: null, today: null, selected: null, loading: false, error: '' },
   stopStream: null,
+  setupData: { htf: {}, m1: null, m15: null },
+  setupResult: null,
   loadToken: 0,
 };
 
@@ -85,9 +89,21 @@ function recomputeSignal() {
     news: state.settings.news.enabled ? state.newsSummary : null,
     world: state.world.today ? digest(state.world.today) : null,
   });
+  // Setup สำเร็จรูป: เปิดไม้เมื่อเช็กลิสต์ผ่าน (แทนคะแนนรวม)
+  let trackSig = state.signal;
+  state.setupResult = null;
+  if (state.settings.setup?.active === 'setup1' && state.ind && state.bars.length) {
+    try {
+      const r = evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: state.setupData.htf, m1: state.setupData.m1, m15: state.setupData.m15 });
+      state.setupResult = r;
+      trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null };
+    } catch (e) {
+      console.error('[setup]', e);
+    }
+  }
   // ติดตามไม้ล่าสุด: TP ขั้นบันได / Stop ตาม / ปิดแล้วรอสัญญาณใหม่
   try {
-    const { event } = tracker.update(state.bars, state.signal, { tpStep: Number(state.settings.plan.tpStep) || 1 });
+    const { event } = tracker.update(state.bars, trackSig, { tpStep: Number(state.settings.plan.tpStep) || 1 });
     if (event) notifyTrade(event);
   } catch (e) {
     console.error('[trade]', e);
@@ -118,6 +134,7 @@ function renderSide() {
     news: state.newsSummary,
     smc: state.smc,
     trade: tracker.active,
+    setup: state.setupResult,
     history: tracker.history,
     price: state.bars.at(-1)?.close,
     onTogglePlan: (on) => {
@@ -382,6 +399,7 @@ function applySettings(next) {
   drawBar.sync();
   if (marketChanged) {
     loadMarket(true);
+    setTimeout(refreshSetupData, 1500);
     return;
   }
   // MA คาบยาวขึ้น → ต้องมีแท่งย้อนหลังมากขึ้น: โหลดเพิ่ม (คงตำแหน่งที่ดูอยู่)
@@ -394,7 +412,36 @@ function applySettings(next) {
   if (state.bars.length) chart.setData({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings });
   safeRenderSide();
   renderNewsPanel();
+  refreshSetupData();
 }
+
+// ---------------- ข้อมูลหลายกรอบเวลาสำหรับ Setup ----------------
+let mtfBusy = false;
+async function refreshSetupData() {
+  if (state.settings.setup?.active !== 'setup1' || mtfBusy) return;
+  mtfBusy = true;
+  const token = state.loadToken;
+  const sym = state.settings.symbol;
+  try {
+    const raw = await getMTF(sym, SETUP1_WANT);
+    if (sym !== state.settings.symbol || token !== state.loadToken) return;
+    const off = offsetOf();
+    const sh = (a) => (a ? a.map((b) => shiftBar(b, off)) : null);
+    const len = state.settings.smc.swingLength;
+    state.setupData = {
+      htf: { h1: analyzeHTF(sh(raw['1h']), len), h4: analyzeHTF(sh(raw['4h']), len), d1: analyzeHTF(sh(raw['1d']), len) },
+      m1: sh(raw['1m']),
+      m15: sh(raw['15m']),
+    };
+    recomputeSignal();
+    safeRenderSide();
+  } catch (e) {
+    console.error('[setup data]', e);
+  } finally {
+    mtfBusy = false;
+  }
+}
+setInterval(refreshSetupData, 15 * 1000);
 
 const showSettings = () => openSettings(state.settings, applySettings);
 
@@ -419,6 +466,7 @@ renderWorldPanel();
 loadMarket(true);
 refreshNews();
 refreshWorld();
+setTimeout(refreshSetupData, 1500);
 
 // สลับแท็บ ปฏิทินข่าว / ข่าวโลก (desktop)
 document.querySelectorAll('.side-tabs [data-side]').forEach((b) =>

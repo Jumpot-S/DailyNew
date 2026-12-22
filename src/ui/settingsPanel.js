@@ -1,5 +1,6 @@
 // หน้าต่างตั้งค่า Indicator / SMC / ข่าว
 import { SL_MODES, TP_MODES } from '../analysis/signal.js';
+import { SETUPS, SETUP_DIRS, applyPreset, restorePreset } from '../setups/setup1.js';
 import { MA_TYPES, PRICE_SOURCES, LINE_STYLES, SYMBOLS } from '../core/config.js';
 import { resetSettings } from '../core/storage.js';
 
@@ -46,6 +47,13 @@ export function openSettings(settings, onSave) {
     <form method="dialog" id="settingsForm">
       <div class="sheet-head"><h2>ตั้งค่า</h2><button type="button" class="icon-btn" data-close aria-label="ปิด"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="sheet-body">
+        <div class="fieldset">
+          <h3>Setup สำเร็จรูป (ตั้งค่าให้ทั้งชุด)</h3>
+          <label class="field">เลือก Setup<select class="input" data-path="setup.active">${SETUPS.map((x) => `<option value="${x.id}" ${x.id === s.setup.active ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
+          <label class="field">ทิศทางที่เทรด<select class="input" data-path="setup.dir">${SETUP_DIRS.map(([v, l]) => `<option value="${v}" ${v === s.setup.dir ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <p class="hint"><b>Setup 1</b> เมื่อกด "บันทึก" แอปจะตั้งให้: EMA 20/50/200 · SMC ครบ · โซน Supply/Demand · กรอบเวลา M15 (หรือ M5) แล้วแสดงเช็กลิสต์ 7 ข้อในหน้า "สัญญาณ": ① โครงสร้าง H1/H4/D1 ② EMA ③ รอราคากลับเข้าโซน Supply ④ Price Action M1 ⑤ Breakout &amp; Retest ⑥ S/R Flip ⑦ Run Trend · เปิดไม้เมื่อข้อ ①–④ ผ่านครบ (SL หลังโซน, TP ขั้นบันได) · ข้อ ⑤⑥ = สัญญาณเติมไม้ · เลือก "ไม่ใช้ Setup" เพื่อคืนค่าที่ตั้งไว้เดิม</p>
+        </div>
+
         <div class="fieldset">
           <h3>Moving Average 6 เส้น</h3>
           <div class="ma-row ma-head"><span></span><span>คาบ</span><span>วิธีการ</span><span>ใช้กับ</span><span>สี</span><span>หนา</span></div>
@@ -248,6 +256,7 @@ export function openSettings(settings, onSave) {
   const form = dlg.querySelector('form');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    const prevSetup = settings.setup?.active || 'none';
     form.querySelectorAll('[data-path]').forEach((inp) => {
       let v;
       if (inp.type === 'checkbox') v = inp.checked;
@@ -258,6 +267,8 @@ export function openSettings(settings, onSave) {
     const off = Number(form.querySelector('#priceOffset').value) || 0;
     s.priceOffset = { ...s.priceOffset, [s.symbol]: off };
     s.news.currencies = [...form.querySelectorAll('[data-ccy]')].filter((i) => i.checked).map((i) => i.dataset.ccy);
+    if (s.setup.active === 'setup1' && prevSetup !== 'setup1') applyPreset(s);
+    else if (s.setup.active === 'none' && prevSetup === 'setup1') restorePreset(s);
     dlg.close();
     onSave(s);
   });

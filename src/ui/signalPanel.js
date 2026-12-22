@@ -4,7 +4,7 @@ import { stopPrice } from '../analysis/tradeTracker.js';
 import { fmtPrice, escapeHtml, fmtDateTime } from '../core/format.js';
 import { SYMBOLS, TIMEFRAMES } from '../core/config.js';
 
-export function renderSignal(el, { signal, settings, news, smc, trade, history = [], price, onTogglePlan, onResetTrade }) {
+export function renderSignal(el, { signal, settings, news, smc, trade, setup, history = [], price, onTogglePlan, onResetTrade }) {
   if (!signal) {
     el.innerHTML = '<div class="empty">กำลังคำนวณสัญญาณ…</div>';
     return;
@@ -42,6 +42,7 @@ export function renderSignal(el, { signal, settings, news, smc, trade, history =
       <div class="meter-scale"><span>SELL แรง</span><span>SELL</span><span>รอ</span><span>BUY</span><span>BUY แรง</span></div>
     </div>
     ${news?.warning ? `<div class="alert">⚠ ${escapeHtml(news.warning)}</div>` : ''}
+    ${renderSetup(setup, trade)}
     ${plan}
     <ul class="parts">${parts}</ul>
     <p class="disclaimer" data-x>สัญญาณคำนวณอัตโนมัติจาก indicator และข่าว ใช้ประกอบการตัดสินใจเท่านั้น ไม่ใช่คำแนะนำการลงทุน ควรบริหารความเสี่ยงทุกครั้ง</p>`;
@@ -125,4 +126,27 @@ function renderHistory(history, d) {
     })
     .join('');
   return `<details class="trade-hist" ${histOpen ? 'open' : ''}><summary>ไม้ที่ปิดแล้ว (${history.length})</summary><ul>${rows}</ul></details>`;
+}
+
+// เช็กลิสต์ Setup 1
+function renderSetup(r, trade) {
+  if (!r) return '';
+  const icon = (ok) => (ok === true ? '<b class="su-ok">✔</b>' : ok === false ? '<b class="su-no">✘</b>' : '<b class="su-wait">…</b>');
+  const rows = r.items
+    .map(
+      (i) => `<li class="su-row ${i.ok === true ? 'ok' : i.ok === false ? 'no' : ''}">
+        <span class="su-no-n">${i.no}</span>${icon(i.ok)}
+        <div><div class="su-t">${escapeHtml(i.title)}${i.addon ? ' <em>เติมไม้</em>' : ''}${i.runtrend ? ' <em>ถือต่อ</em>' : ''}</div><div class="su-d">${escapeHtml(i.detail)}</div></div></li>`,
+    )
+    .join('');
+  const need = r.items.slice(0, 4);
+  const done = need.filter((x) => x.ok === true).length;
+  let status;
+  if (trade && r.ready === false && trade.dir === r.dir) status = r.intact === false ? '⚠ มีไม้เปิดอยู่ แต่โครงสร้างกรอบใหญ่เริ่มเสีย พิจารณาปิดไม้' : 'มีไม้เปิดอยู่ · ถือต่อตามแผน (Run Trend)';
+  else if (r.ready) status = `✅ พร้อมเข้า ${r.word} — ข้อ 01–04 ผ่านครบ`;
+  else status = `รอจังหวะ ${r.word} · ผ่าน ${done}/4 ข้อหลัก`;
+  const add = r.addOn && (trade || r.ready) ? '<div class="su-add">➕ มีสัญญาณเติมไม้ (ข้อ 05/06) ตามทิศเดิม · ตั้ง SL รวมให้เท่าเดิม</div>' : '';
+  return `<div class="setup-card ${r.ready ? 'ready' : ''}">
+    <div class="su-head"><b>Setup 1 · Trend ${r.word}</b><span>${escapeHtml(status)}</span></div>
+    <ul class="su-list">${rows}</ul>${add}</div>`;
 }
