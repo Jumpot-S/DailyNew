@@ -8,7 +8,7 @@ import { ElliottOverlay } from './elliottOverlay.js';
 import { ZoneOverlay } from './zoneOverlay.js';
 import { fmtPrice } from '../core/format.js';
 import { MA_TYPES, PRICE_SOURCES } from '../core/config.js';
-import { stopPrice } from '../analysis/tradeTracker.js';
+import { stopPrice, tpPrice } from '../analysis/tradeTracker.js';
 
 export const maLabel = (m) =>
   `${MA_TYPES.find((t) => t.id === m.type)?.short || m.type}${m.period}${m.source && m.source !== 'close' ? `(${PRICE_SOURCES.find((p) => p.id === m.source)?.short || m.source})` : ''}`;
@@ -394,10 +394,10 @@ export class ChartManager {
     const d = trade.entry < 10 ? 4 : 2;
     const add = (price, color, title, style = LineStyle.Dotted, width = 1) =>
       this.planLines.push(this.candles.createPriceLine({ price, color, title, lineWidth: width, lineStyle: style, axisLabelVisible: true }));
-    const tp = (n) => trade.entry + trade.dir * n * trade.step;
+    const tp = (n) => tpPrice(trade, n);
     if (opts.showEntry) add(trade.entry, '#e8b84a', `${trade.dir > 0 ? 'BUY' : 'SELL'} Entry`, LineStyle.Dashed, 2);
     if (opts.showTP) {
-      const upto = Math.max(3, trade.reached + 2);
+      const upto = trade.tps ? trade.tps.length : Math.max(3, trade.reached + 2);
       for (let n = 1; n <= upto; n++) {
         if (n < trade.reached) continue; // ขั้นที่ผ่านไปแล้วและไม่ใช่ Stop ปัจจุบัน → ไม่ต้องรก
         const hit = n <= trade.reached;

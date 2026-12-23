@@ -16,6 +16,7 @@ export const SETUPS = [
   { id: 'none', label: 'ไม่ใช้ Setup (ตั้งค่าเอง)' },
   { id: 'setup1', label: 'Setup 1 · Trend Sell (โครงสร้าง + EMA + Supply + Price Action)' },
   { id: 'setup2', label: 'Setup 2 · Trend Breakout ทองคำ (ทดสอบย้อนหลังแล้ว)' },
+  { id: 'setup3', label: 'Setup 3 · M1 Limit ที่ SMA 720 / 1440' },
 ];
 export const SETUP_DIRS = [
   ['sell', 'เฉพาะ SELL (ค่าเริ่มต้น Setup 1)'],
@@ -54,6 +55,16 @@ export function applyPreset(s, id = 'setup1') {
     s.alligator.enabled = false;
     s.timeframe = '1h';
     s.setup.rev = SETUP2_REV;
+    return;
+  }
+  if (id === 'setup3') {
+    [[13, '#ef4444', 1], [20, '#fde047', 1], [55, '#38bdf8', 2], [720, '#a855f7', 2], [1440, '#ffffff', 2]].forEach(([period, color, width], i) =>
+      Object.assign(s.ma[i], { enabled: true, type: 'SMA', period, source: 'close', color, width }));
+    for (let i = 5; i < s.ma.length; i++) s.ma[i].enabled = false;
+    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true });
+    s.elliott.enabled = false;
+    s.alligator.enabled = false;
+    s.timeframe = '1m';
     return;
   }
   const base = s.ma;

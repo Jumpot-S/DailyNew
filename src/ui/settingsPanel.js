@@ -53,6 +53,7 @@ export function openSettings(settings, onSave) {
           <label class="field">ทิศทางที่เทรด<select class="input" data-path="setup.dir">${SETUP_DIRS.map(([v, l]) => `<option value="${v}" ${v === s.setup.dir ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           <p class="hint"><b>Setup 1</b> เมื่อกด "บันทึก" แอปจะตั้งให้: EMA 20/50/200 · SMC ครบ · โซน Supply/Demand · กรอบเวลา M15 (หรือ M5) แล้วแสดงเช็กลิสต์ 7 ข้อในหน้า "สัญญาณ": ① โครงสร้าง H1/H4/D1 ② EMA ③ รอราคากลับเข้าโซน Supply ④ Price Action M1 ⑤ Breakout &amp; Retest ⑥ S/R Flip (ตรวจ M5 และ M15 พร้อมกัน ผ่านเมื่อกรอบใดกรอบหนึ่งเจอ) ⑦ Run Trend · เปิดไม้เมื่อข้อ ①–④ ผ่านครบ (SL หลังโซน, TP ขั้นบันได) · ข้อ ⑤⑥ = สัญญาณเติมไม้ · เลือก "ไม่ใช้ Setup" เพื่อคืนค่าที่ตั้งไว้เดิม</p>
           <div class="toggles">${sw('setup.maFilter', 'Setup 2: กรองด้วย SMA60 / Smoothed200', s.setup.maFilter !== false)}</div>
+          <p class="hint">Setup 3: กราฟ 1m · เส้น SMA 13/20/55/720/1440 · BUY/SELL LIMIT ที่โซน 720/1440 (ครั้งแรกเท่านั้น) · ออกได้ทั้งสองทาง · <b>ทดสอบย้อนหลัง 1 ปีแล้วขาดทุนเฉลี่ย ควรใช้บัญชีทดลองก่อน</b></p>
           <p class="hint"><b>Setup 2</b> ตั้งให้: กราฟ H1 · เส้น SMA 60 + Smoothed 200 · SL อัตโนมัติจาก Order Block / โซน S/D / Swing · TP ตาม R · เข้าเมื่อเทรนด์รายวันชัด + แท่ง H1 ปิดทะลุจุดสูง/ต่ำ 5 วัน + SMA60/SMMA200 ตรงทิศ · ทดสอบย้อนหลังทอง 2015–ม.ค.2026: ชนะราว 53–54% ความได้เปรียบไม่มาก ยังไม่ได้ทดสอบกับคริปโต ไม่รับประกันกำไร</p>
         </div>
 
@@ -276,7 +277,7 @@ export function openSettings(settings, onSave) {
       if (prevSetup !== 'none') restorePreset(s); // คืนค่าเดิมก่อนสลับ Setup
       if (next !== 'none') {
         applyPreset(s, next);
-        if (dirUntouched) s.setup.dir = next === 'setup2' ? 'auto' : 'sell';
+        if (dirUntouched) s.setup.dir = next === 'setup2' || next === 'setup3' ? 'auto' : 'sell';
       }
     }
     dlg.close();

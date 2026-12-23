@@ -1,6 +1,6 @@
 // แผงสรุปสัญญาณ Buy / Sell
 import { VERDICT_TEXT } from '../analysis/signal.js';
-import { stopPrice } from '../analysis/tradeTracker.js';
+import { stopPrice, tpPrice } from '../analysis/tradeTracker.js';
 import { fmtPrice, escapeHtml, fmtDateTime } from '../core/format.js';
 import { SYMBOLS, TIMEFRAMES } from '../core/config.js';
 
@@ -79,7 +79,7 @@ function renderTrade({ trade, history, price, d, settings, verdict }) {
 
   const t = trade;
   const isBuy = t.dir > 0;
-  const tp = (n) => t.entry + t.dir * n * t.step;
+  const tp = (n) => tpPrice(t, n);
   const stop = stopPrice(t);
   const pnl = price != null ? (price - t.entry) * t.dir : 0;
   const pnlR = pnl / t.risk;
@@ -88,7 +88,7 @@ function renderTrade({ trade, history, price, d, settings, verdict }) {
     t.reached === 0
       ? 'เปิดไม้แล้ว · รอถึง TP1'
       : `ถึง TP${t.reached} แล้ว ✓ · เลื่อน Stop มาที่ ${t.reached === 1 ? 'Entry +10% ไปทาง TP1' : 'TP' + (t.reached - 1)} · ลุ้น TP${t.reached + 1}`;
-  const steps = Array.from({ length: Math.max(3, t.reached + 2) }, (_, i) => i + 1)
+  const steps = Array.from({ length: t.tps ? t.tps.length : Math.max(3, t.reached + 2) }, (_, i) => i + 1)
     .map((n) => `<div class="tp-step ${n <= t.reached ? 'hit' : n === t.reached + 1 ? 'next' : ''}"><span>TP${n}${n <= t.reached ? ' ✓' : ''}</span><b>${fmtPrice(tp(n), d)}</b></div>`)
     .join('');
   return `${head('ไม้ล่าสุด (ติดตามอัตโนมัติ)')}
@@ -105,13 +105,13 @@ function renderTrade({ trade, history, price, d, settings, verdict }) {
         <div><span>เข้าเมื่อ</span><b class="small">${fmtDateTime(t.openWall)}</b></div>
       </div>
       <div class="tp-ladder">${steps}</div>
-      <div class="trade-foot"><small>SL: ${t.slBy || '—'} · TP ห่างขั้นละ ${fmtPrice(t.step, d)} (${t.tpBy || '—'}) · ย้อนกลับ 1 ขั้น = ปิดไม้</small>
+      <div class="trade-foot"><small>SL: ${t.slBy || '—'} · ${t.tps ? `TP: ${t.tpBy}` : `TP ห่างขั้นละ ${fmtPrice(t.step, d)} (${t.tpBy || '—'})`} · ย้อนกลับ 1 ขั้น = ปิดไม้</small>
         <button class="link-btn" id="resetTrade" type="button">ยกเลิกไม้</button></div>
     </div>${hist}`;
 }
 
 const resultText = (h) =>
-  h.reached === 0 ? '❌ โดน SL' : h.reached === 1 ? '🛡 ถึง TP1 → โดน Stop (กันทุน +10%)' : `✅ ถึง TP${h.reached} → โดน Stop ที่ TP${h.reached - 1}`;
+  h.final ? `🎯 ถึง TP${h.reached} (เป้าสุดท้าย)` : h.reached === 0 ? '❌ โดน SL' : h.reached === 1 ? '🛡 ถึง TP1 → โดน Stop (กันทุน +10%)' : `✅ ถึง TP${h.reached} → โดน Stop ที่ TP${h.reached - 1}`;
 
 function renderHistory(history, d) {
   if (!history.length) return '';

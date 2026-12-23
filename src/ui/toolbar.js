@@ -2,6 +2,9 @@
 import { SYMBOLS, TIMEFRAMES } from '../core/config.js';
 import { fmtPrice, fmtPct } from '../core/format.js';
 
+/** ให้ปุ่มกรอบเวลาตรงกับการตั้งค่า (เช่นตอน Setup เปลี่ยนกรอบเวลาให้) */
+export const markTf = (id) => document.querySelectorAll('#tfGroup .tf-btn').forEach((b) => b.classList.toggle('active', b.dataset.tf === id));
+
 export function initToolbar({ settings, onSymbol, onTimeframe, onRefresh, onLatest, onSettings }) {
   const sel = document.getElementById('symbolSelect');
   const groups = [...new Set(SYMBOLS.map((s) => s.group))];
@@ -13,7 +16,6 @@ export function initToolbar({ settings, onSymbol, onTimeframe, onRefresh, onLate
 
   const tf = document.getElementById('tfGroup');
   tf.innerHTML = TIMEFRAMES.map((t) => `<button class="tf-btn" role="tab" data-tf="${t.id}">${t.label}</button>`).join('');
-  const markTf = (id) => tf.querySelectorAll('.tf-btn').forEach((b) => b.classList.toggle('active', b.dataset.tf === id));
   markTf(settings.timeframe);
   tf.addEventListener('click', (e) => {
     const b = e.target.closest('.tf-btn');

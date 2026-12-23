@@ -28,14 +28,17 @@ function saveAll(all) {
 }
 
 /** ราคาของ TP ขั้นที่ n (n=0 คือ Entry) */
-export const tpPrice = (t, n) => t.entry + t.dir * n * t.step;
+//  (บาง Setup กำหนดราคา TP เองใน t.tps เช่น ตามเส้น MA → ชน TP สุดท้าย = ปิดไม้)
+export const tpPrice = (t, n) => (n === 0 ? t.entry : t.tps ? t.tps[Math.min(n, t.tps.length) - 1] : t.entry + t.dir * n * t.step);
 
 /** ถึง TP1 แล้ว Stop อยู่เหนือ Entry เล็กน้อย (10% ของระยะ Entry→TP1) เพื่อไม่ให้ปิดเสมอตัวแล้วเสียค่าสเปรด */
 export const BE_FRAC = 0.1;
-export const stopPrice = (t) => (t.reached === 0 ? t.sl : t.reached === 1 ? t.entry + t.dir * BE_FRAC * t.step : tpPrice(t, t.reached - 1));
+export const stopPrice = (t) => (t.reached === 0 ? t.sl : t.reached === 1 ? t.entry + BE_FRAC * (tpPrice(t, 1) - t.entry) : tpPrice(t, t.reached - 1));
 
 /** ผลไม้ที่ปิดแล้ว เป็นจำนวน R (ระยะ SL) */
-const resultR = (t) => (t.reached === 0 ? -1 : ((stopPrice(t) - t.entry) * t.dir) / t.risk);
+const allHit = (t) => !!t.tps && t.reached >= t.tps.length;
+const exitPrice = (t) => (allHit(t) ? t.tps[t.tps.length - 1] : stopPrice(t));
+const resultR = (t) => (t.reached === 0 ? -1 : ((exitPrice(t) - t.entry) * t.dir) / t.risk);
 
 export class TradeTracker {
   constructor() {
@@ -105,6 +108,7 @@ export class TradeTracker {
           step: p.step > 0 ? p.step : risk * (opts.tpStep || 1),
           slBy: p.slBy || '',
           tpBy: p.tpBy || '',
+          tps: p.tps?.length ? [...p.tps] : null,
           reached: 0,
           best: p.entry,
           openT: last.time,
@@ -115,6 +119,8 @@ export class TradeTracker {
         };
         s.armed = false;
         event = 'open';
+        // ไม้ Limit: แท่งที่เติมคำสั่งทะลุ SL ไปแล้ว = แพ้ทันที
+        if (p.limit && (p.dir > 0 ? last.low <= p.sl : last.high >= p.sl)) this._close(s, last.time);
       }
     }
     s.lastVerdictDir = vDir;
@@ -140,6 +146,7 @@ export class TradeTracker {
       if (this._hitStop(t, adverse, t.barStop)) return this._close(s, b.time);
       const r = this._climb(t, favor);
       if (r) event = 'tp';
+      if (allHit(t)) return this._close(s, b.time); // ถึง TP สุดท้ายที่กำหนดไว้
       // ขึ้นขั้นใหม่แล้วราคาปิดย้อนลงมาโดน Stop ใหม่ในแท่งเดียวกัน
       if (r && this._hitStop(t, b.close)) return this._close(s, b.time);
       t.checkedT = b.time;
@@ -153,7 +160,11 @@ export class TradeTracker {
 
   _climb(t, price) {
     if (t.dir > 0 ? price > t.best : price < t.best) t.best = price;
-    const n = Math.floor(((price - t.entry) * t.dir) / t.step + 1e-9);
+    let n;
+    if (t.tps) {
+      n = t.reached;
+      while (n < t.tps.length && (price - t.tps[n]) * t.dir >= 0) n++;
+    } else n = Math.floor(((price - t.entry) * t.dir) / t.step + 1e-9);
     if (n > t.reached) {
       t.reached = n;
       return true;
@@ -166,7 +177,8 @@ export class TradeTracker {
     s.history.unshift({
       dir: t.dir,
       entry: t.entry,
-      exit: stopPrice(t),
+      exit: exitPrice(t),
+      final: allHit(t),
       reached: t.reached,
       r: resultR(t),
       openT: t.openT,
