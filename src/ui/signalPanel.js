@@ -128,7 +128,7 @@ function renderHistory(history, d) {
   return `<details class="trade-hist" ${histOpen ? 'open' : ''}><summary>ไม้ที่ปิดแล้ว (${history.length})</summary><ul>${rows}</ul></details>`;
 }
 
-// เช็กลิสต์ Setup 1
+// เช็กลิสต์ Setup
 function renderSetup(r, trade) {
   if (!r) return '';
   const icon = (ok) => (ok === true ? '<b class="su-ok">✔</b>' : ok === false ? '<b class="su-no">✘</b>' : '<b class="su-wait">…</b>');
@@ -139,14 +139,14 @@ function renderSetup(r, trade) {
         <div><div class="su-t">${escapeHtml(i.title)}${i.addon ? ' <em>เติมไม้</em>' : ''}${i.runtrend ? ' <em>ถือต่อ</em>' : ''}</div><div class="su-d">${escapeHtml(i.detail)}</div></div></li>`,
     )
     .join('');
-  const need = r.items.slice(0, 4);
+  const need = r.items.slice(0, r.core);
   const done = need.filter((x) => x.ok === true).length;
   let status;
   if (trade && r.ready === false && trade.dir === r.dir) status = r.intact === false ? '⚠ มีไม้เปิดอยู่ แต่โครงสร้างกรอบใหญ่เริ่มเสีย พิจารณาปิดไม้' : 'มีไม้เปิดอยู่ · ถือต่อตามแผน (Run Trend)';
-  else if (r.ready) status = `✅ พร้อมเข้า ${r.word} — ข้อ 01–04 ผ่านครบ`;
-  else status = `รอจังหวะ ${r.word} · ผ่าน ${done}/4 ข้อหลัก`;
+  else if (r.ready) status = `✅ พร้อมเข้า ${r.word} — ข้อหลักผ่านครบ`;
+  else status = `รอจังหวะ ${r.word} · ผ่าน ${done}/${r.core} ข้อหลัก`;
   const add = r.addOn && (trade || r.ready) ? '<div class="su-add">➕ มีสัญญาณเติมไม้ (ข้อ 05/06) ตามทิศเดิม · ตั้ง SL รวมให้เท่าเดิม</div>' : '';
   return `<div class="setup-card ${r.ready ? 'ready' : ''}">
-    <div class="su-head"><b>Setup 1 · Trend ${r.word}</b><span>${escapeHtml(status)}</span></div>
+    <div class="su-head"><b>${escapeHtml(r.name)}</b><span>${escapeHtml(status)}</span></div>
     <ul class="su-list">${rows}</ul>${add}</div>`;
 }

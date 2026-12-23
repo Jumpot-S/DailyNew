@@ -15,11 +15,12 @@ import { findZones } from '../zones/supplyDemand.js';
 export const SETUPS = [
   { id: 'none', label: 'ไม่ใช้ Setup (ตั้งค่าเอง)' },
   { id: 'setup1', label: 'Setup 1 · Trend Sell (โครงสร้าง + EMA + Supply + Price Action)' },
+  { id: 'setup2', label: 'Setup 2 · Trend Breakout ทองคำ (ทดสอบย้อนหลังแล้ว)' },
 ];
 export const SETUP_DIRS = [
-  ['sell', 'เฉพาะ SELL (ตามคลิปต้นฉบับ)'],
+  ['sell', 'เฉพาะ SELL (ค่าเริ่มต้น Setup 1)'],
   ['buy', 'เฉพาะ BUY (กลับด้าน)'],
-  ['auto', 'อัตโนมัติ ตามโครงสร้าง H4'],
+  ['auto', 'อัตโนมัติ ตามเทรนด์ (ค่าเริ่มต้น Setup 2)'],
 ];
 /** ข้อมูลหลายกรอบเวลาที่ Setup 1 ต้องใช้ */
 export const SETUP1_WANT = { '1m': 200, '5m': 400, '15m': 400, '1h': 500, '4h': 400, '1d': 300 };
@@ -35,9 +36,20 @@ const ema = (a, n) => {
 const NAME = { 1: 'ขาขึ้น', '-1': 'ขาลง', 0: 'ไม่ชัด' };
 
 // ---------- preset: ตั้งค่าแอปตาม Setup ----------
-export function applyPreset(s) {
+export function applyPreset(s, id = 'setup1') {
   const keep = ['ma', 'smc', 'zones', 'plan', 'elliott', 'alligator', 'timeframe'];
   s.setup.backup = JSON.parse(JSON.stringify(Object.fromEntries(keep.map((k) => [k, s[k]]))));
+  if (id === 'setup2') {
+    const line = (i, period, color) => Object.assign(s.ma[i], { enabled: true, type: 'EMA', period, source: 'close', color, width: 2 });
+    line(0, 50, '#f472b6');
+    line(1, 200, '#f5f5f4');
+    for (let i = 2; i < s.ma.length; i++) s.ma[i].enabled = false;
+    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true });
+    s.elliott.enabled = false;
+    s.alligator.enabled = false;
+    s.timeframe = '1h';
+    return;
+  }
   const base = s.ma;
   const set = (i, period, color, width) => Object.assign(base[i], { enabled: true, type: 'EMA', period, source: 'close', color, width });
   set(0, 20, '#38bdf8', 1);
@@ -217,5 +229,5 @@ export function evaluateSetup1({ bars, ind, smc, settings, tf, htf, m1, m5, m15 
     const k = Number(settings.plan.tpStep) || 1;
     plan = { dir, entry: price, sl, step: risk * k, slBy: `หลังโซน ${inside?.src || ''}`.trim(), tpBy: `${k}R ต่อขั้น (Run Trend)`, tp1: price + dir * risk * k, tp2: price + dir * risk * k * 2, atr: a };
   }
-  return { dir, word, items, ready: entryOk, addOn, plan, intact };
+  return { name: `Setup 1 · Trend ${word}`, core: 4, dir, word, items, ready: entryOk, addOn, plan, intact };
 }
