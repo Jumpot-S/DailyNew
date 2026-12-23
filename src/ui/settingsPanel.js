@@ -125,6 +125,7 @@ export function openSettings(settings, onSave) {
             ${sw('countdown', 'นับถอยหลังปิดแท่ง (ใต้ป้ายราคา)', s.countdown)}
             ${sw('drawing.showToolbar', 'แสดงกล่องเครื่องมือบนกราฟ', s.drawing.showToolbar)}
             ${sw('drawing.magnet', 'แม่เหล็ก (ดูดเข้าราคา O/H/L/C)', s.drawing.magnet)}
+            ${sw('drawing.extend', 'ยืดกล่อง/เส้นเทรนด์ไปทางขวา (เห็นได้ทุก TF)', s.drawing.extend)}
           </div>
         </div>
 

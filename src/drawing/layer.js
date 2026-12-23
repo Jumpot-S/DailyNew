@@ -25,6 +25,7 @@ export class DrawingLayer {
     this.tool = 'cursor';
     this.color = '#e8b84a';
     this.magnet = true;
+    this.extend = true; // ยืดกล่อง/เส้นเทรนด์ไปทางขวา ให้เห็นโซนต่อเนื่องทุก TF
     this.selected = null;
     this.pending = null; // วาดค้างอยู่ (จุดแรกแล้ว)
     this.drag = null;
@@ -214,6 +215,7 @@ export class DrawingLayer {
     const list = [...this.items];
     if (this.pending?.cur) list.push({ ...this.pending.draft, p: [this.pending.start, this.pending.cur], preview: true });
     for (const it of list) this.drawItem(ctx, it, sc, w, h);
+    this.drawOffscreen(ctx, w, h);
     ctx.restore();
   }
 
@@ -237,9 +239,20 @@ export class DrawingLayer {
 
     const [a, b] = pts;
     switch (it.type) {
-      case 'trend':
+      case 'trend': {
         line(ctx, a, b);
+        const [l, r] = a.x <= b.x ? [a, b] : [b, a];
+        if (this.extend && !it.preview && r.x - l.x > 0.5 && r.x < w) {
+          // ส่วนต่อขยาย (เส้นประจาง) ตามแนวเดิม
+          const k = (r.y - l.y) / (r.x - l.x);
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          ctx.setLineDash([5, 4]);
+          line(ctx, r, { x: w, y: r.y + k * (w - r.x) });
+          ctx.restore();
+        }
         break;
+      }
       case 'ray':
         line(ctx, a, rayEnd(a, b, w, h));
         break;
@@ -253,10 +266,21 @@ export class DrawingLayer {
       case 'rect': {
         const x = Math.min(a.x, b.x);
         const y = Math.min(a.y, b.y);
+        const own = Math.max(6, Math.abs(b.x - a.x)); // กว้างขั้นต่ำ ไม่ให้หายบน TF ใหญ่
+        const rh = Math.max(2, Math.abs(b.y - a.y));
+        const full = this.extend && !it.preview ? Math.max(own, w - x) : own;
         ctx.globalAlpha = 0.14;
-        ctx.fillRect(x, y, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        ctx.fillRect(x, y, full, rh);
         ctx.globalAlpha = 1;
-        ctx.strokeRect(x, y, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+        ctx.strokeRect(x, y, own, rh);
+        if (full > own) {
+          ctx.save();
+          ctx.globalAlpha = 0.6;
+          ctx.setLineDash([5, 4]);
+          line(ctx, { x: x + own, y }, { x: x + full, y });
+          line(ctx, { x: x + own, y: y + rh }, { x: x + full, y: y + rh });
+          ctx.restore();
+        }
         break;
       }
       case 'fib': {
@@ -294,6 +318,29 @@ export class DrawingLayer {
     }
   }
 
+  // เส้นที่ราคาอยู่นอกจอ (พบบ่อยเมื่อสลับไป TF เล็ก) → ป้ายบอกที่ขอบบน/ล่าง
+  drawOffscreen(ctx, w, h) {
+    const up = [];
+    const down = [];
+    for (const it of this.items) {
+      if (it.type === 'vline') continue;
+      const ys = it.p.map((pt) => this.series.priceToCoordinate(pt.p));
+      if (ys.some((y) => y === null)) continue;
+      const list = ys.every((y) => y < 0) ? up : ys.every((y) => y > h) ? down : null;
+      if (list) list.push({ price: it.p[0].p, color: it.color || '#e8b84a' });
+    }
+    ctx.font = "600 10px 'JetBrains Mono', monospace";
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const tag = (arr, arrow, y0, dir) =>
+      arr.slice(0, 4).forEach((t, i) => {
+        ctx.fillStyle = t.color;
+        ctx.fillText(`${arrow} ${t.price.toFixed(t.price < 10 ? 4 : 2)}`, w - 6, y0 + dir * i * 13);
+      });
+    tag(up, '▲', 10, 1);
+    tag(down, '▼', h - 10, -1);
+  }
+
   // ---------- คลิกโดนเส้นไหน ----------
   hitTest(x, y) {
     const sc = this.scale();
@@ -322,6 +369,8 @@ export class DrawingLayer {
         }
         if (distToSegment(m, a, b) <= HIT) hit = true;
       }
+      // ส่วนที่ยืดออกของกล่อง จับได้เฉพาะเส้นขอบบน/ล่าง (กลางโซนยังลากเลื่อนกราฟได้)
+      if (!hit && it.type === 'rect' && this.extend && x > Math.max(a.x, b.x)) hit = Math.abs(y - a.y) <= HIT || Math.abs(y - b.y) <= HIT;
       if (hit) return { it, handle: -1 };
     }
     return null;

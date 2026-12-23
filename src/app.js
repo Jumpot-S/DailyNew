@@ -57,6 +57,7 @@ let drawBar = null;
 const drawLayer = new DrawingLayer($('paneMain'), chart.main, chart.candles, { onChange: () => drawBar?.sync() });
 window.__draw = drawLayer;
 drawLayer.magnet = state.settings.drawing.magnet;
+drawLayer.extend = state.settings.drawing.extend !== false;
 drawLayer.setSymbol(state.settings.symbol);
 drawBar = initDrawToolbar($('paneMain'), drawLayer, {
   settings: () => state.settings,
@@ -395,6 +396,8 @@ function applySettings(next) {
   state.settings = next;
   saveSettings(next);
   drawLayer.magnet = next.drawing.magnet;
+  drawLayer.extend = next.drawing.extend !== false;
+  drawLayer.touch();
   drawBar.setVisible(next.drawing.showToolbar);
   drawBar.sync();
   if (marketChanged) {
