@@ -36,18 +36,24 @@ const ema = (a, n) => {
 const NAME = { 1: 'ขาขึ้น', '-1': 'ขาลง', 0: 'ไม่ชัด' };
 
 // ---------- preset: ตั้งค่าแอปตาม Setup ----------
+export const SETUP2_REV = 2; // เพิ่มเลขเมื่อค่าของ Setup 2 เปลี่ยน → ผู้ที่ใช้อยู่จะได้ค่าใหม่อัตโนมัติ
 export function applyPreset(s, id = 'setup1') {
   const keep = ['ma', 'smc', 'zones', 'plan', 'elliott', 'alligator', 'timeframe'];
-  s.setup.backup = JSON.parse(JSON.stringify(Object.fromEntries(keep.map((k) => [k, s[k]]))));
+  if (!s.setup.backup) s.setup.backup = JSON.parse(JSON.stringify(Object.fromEntries(keep.map((k) => [k, s[k]]))));
   if (id === 'setup2') {
-    const line = (i, period, color) => Object.assign(s.ma[i], { enabled: true, type: 'EMA', period, source: 'close', color, width: 2 });
-    line(0, 50, '#f472b6');
-    line(1, 200, '#f5f5f4');
-    for (let i = 2; i < s.ma.length; i++) s.ma[i].enabled = false;
-    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true });
+    // ค่าตามที่ผู้ใช้กำหนด: เปิดเฉพาะ SMA 60 กับ Smoothed 200 · SL อัตโนมัติจาก OB / โซน S/D / Swing · TP ตาม R
+    const line = (i, enabled, type, period, color) => Object.assign(s.ma[i], { enabled, type, period, source: 'close', width: 2, ...(color ? { color } : {}) });
+    line(0, false, 'EMA', 9);
+    line(1, true, 'SMA', 60, '#a78bfa');
+    line(2, false, 'EMA', 50);
+    line(3, false, 'SMA', 100);
+    line(4, true, 'SMMA', 200, '#81c784');
+    for (let i = 5; i < s.ma.length; i++) s.ma[i].enabled = false;
+    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true, slMode: 'auto', srcOB: true, srcSD: true, srcFVG: false, srcSwing: true, slAtr: 1.5, slBuf: 0.2, slMin: 0.5, slMax: 3, tpMode: 'rr', tpStep: 1 });
     s.elliott.enabled = false;
     s.alligator.enabled = false;
     s.timeframe = '1h';
+    s.setup.rev = SETUP2_REV;
     return;
   }
   const base = s.ma;

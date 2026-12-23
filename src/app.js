@@ -9,7 +9,7 @@ import { analyzeSMC } from './smc/index.js';
 import { summarizeNews } from './analysis/newsImpact.js';
 import { buildSignal } from './analysis/signal.js';
 import { getMTF } from './data/mtf.js';
-import { SETUP1_WANT, analyzeHTF, evaluateSetup1 } from './setups/setup1.js';
+import { SETUP1_WANT, SETUP2_REV, analyzeHTF, applyPreset, evaluateSetup1 } from './setups/setup1.js';
 import { SETUP2_WANT, evaluateSetup2 } from './setups/setup2.js';
 import { TradeTracker } from './analysis/tradeTracker.js';
 import { ChartManager } from './chart/chartManager.js';
@@ -57,6 +57,11 @@ window.__chart = chart; // สำหรับดีบัก
 let drawBar = null;
 const drawLayer = new DrawingLayer($('paneMain'), chart.main, chart.candles, { onChange: () => drawBar?.sync() });
 window.__draw = drawLayer;
+// ผู้ที่เปิด Setup 2 ค้างไว้: อัปเดตเป็นค่าชุดใหม่ (ค่าเดิมก่อนใช้ Setup ยังสำรองไว้)
+if (state.settings.setup?.active === 'setup2' && state.settings.setup.rev !== SETUP2_REV) {
+  applyPreset(state.settings, 'setup2');
+  saveSettings(state.settings);
+}
 drawLayer.magnet = state.settings.drawing.magnet;
 drawLayer.extend = state.settings.drawing.extend !== false;
 drawLayer.setSymbol(state.settings.symbol);

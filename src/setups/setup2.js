@@ -1,14 +1,26 @@
 // Setup 2 — Trend Breakout: เบรกจุดสูง/ต่ำ 5 วัน ตามเทรนด์รายวัน
 //  เทรนด์ (D1):  ปิด > EMA50 > EMA200 = ซื้อเท่านั้น · ปิด < EMA50 < EMA200 = ขายเท่านั้น
 //  เข้า (H1):    แท่ง H1 "ปิด" ทะลุ High (Low) สูงสุดของ 120 แท่งก่อนหน้า
-//  ออก:          SL = 2×ATR(H1) · TP ขั้นบันไดขั้นละ 2×ATR (กติกาตัวติดตามไม้ของแอป)
+//  กรอง (H1):    SMA60 อยู่เหนือ Smoothed200 = ซื้อ · อยู่ใต้ = ขาย (ปิดได้ที่ setup.maFilter)
+//  ออก:          SL/TP ตามตั้งค่า "เส้น Entry / TP / SL" (ค่าตั้งต้น: โครงสร้าง OB/S-D/Swing, ขั้นละ 1R)
 // กติกานี้เลือกจากการทดสอบย้อนหลังทอง XAUUSD ปี 2015–2021 แล้วตรวจกับ 2022–ม.ค.2026 (ดู docs/setup2-backtest.md)
 import { atr as atrFn } from '../indicators/oscillators.js';
+import { analyzeSMC } from '../smc/index.js';
+import { tradePlan } from '../analysis/signal.js';
 
 export const BREAK_N = 120;
-export const SL_ATR = 2;
 export const MIN_D1 = 220;
-export const SETUP2_WANT = { '1h': 600, '1d': 600 };
+export const SETUP2_WANT = { '1h': 1500, '1d': 600 }; // H1 ยาวพอให้ Smoothed200 นิ่ง
+const STRUCT_N = 600; // จำนวนแท่ง H1 ที่ใช้หาโครงสร้างสำหรับ SL (ตรงกับที่ทดสอบ)
+
+/** SMA60 เทียบ Smoothed200 ของแท่ง H1 ที่ปิดแล้ว */
+export function maTrend(h1Closed) {
+  const c = h1Closed.map((b) => b.close);
+  const sma60 = c.slice(-60).reduce((a, b) => a + b, 0) / Math.min(60, c.length);
+  let smma200 = c[0];
+  for (let i = 1; i < c.length; i++) smma200 = (smma200 * 199 + c[i]) / 200;
+  return { dir: sma60 > smma200 ? 1 : sma60 < smma200 ? -1 : 0, sma60, smma200 };
+}
 
 const emaLast = (a, n) => {
   const k = 2 / (n + 1);
@@ -69,10 +81,18 @@ export function evaluateSetup2({ bars, settings, h1, d1 }) {
     ok: broke,
     detail: !want ? `กรอบ 5 วัน ${f(bo.lo)} – ${f(bo.hi)}` : broke ? `H1 ปิด ${f(bo.close)} ทะลุ ${f(level)}` : `รอ H1 ปิด${want > 0 ? 'เหนือ' : 'ใต้'} ${f(level)} (ห่าง ${f(Math.abs(level - price))})`,
   });
-  const a = atrFn(hc, 14)[hc.length - 1];
-  items.push({ no: '03', title: 'ความเสี่ยง', ok: true, detail: `SL = ${SL_ATR}×ATR H1 = ${f(SL_ATR * a)} · TP ขั้นละเท่ากัน · เสี่ยงต่อไม้ไม่เกิน 1% ของพอร์ต` });
-  const ready = trendOk && broke;
-  const risk = SL_ATR * a;
-  const plan = ready ? { dir: want, entry: price, sl: price - want * risk, step: risk, slBy: `${SL_ATR}×ATR H1`, tpBy: '1R ต่อขั้น', tp1: price + want * risk, tp2: price + want * risk * 2, atr: a } : null;
-  return { name, core: 2, dir: want, word, items, ready, addOn: false, plan, intact: want ? t.dir === want : null };
+  const useMA = settings.setup?.maFilter !== false;
+  const m = maTrend(hc);
+  const maOk = !!want && m.dir === want;
+  if (useMA) items.push({ no: '03', title: 'SMA60 / Smoothed200 (H1)', ok: maOk, detail: `SMA60 ${f(m.sma60)} ${m.sma60 > m.smma200 ? '>' : '<'} SMMA200 ${f(m.smma200)}${want ? (maOk ? ' → ตรงทิศ' : ' → ยังสวนทิศ') : ''}` });
+  const ready = trendOk && broke && (!useMA || maOk);
+
+  // SL/TP: ใช้ตัวคำนวณเดียวกับแผนไม้ปกติ บนแท่ง H1
+  const w = hc.slice(-STRUCT_N);
+  const atrW = atrFn(w, 14);
+  const a = atrW[atrW.length - 1];
+  const calc = want ? tradePlan(want > 0 ? 'BUY' : 'SELL', price, a, analyzeSMC(w, atrW, settings.smc), w, settings) : null;
+  items.push({ no: useMA ? '04' : '03', title: 'ความเสี่ยง (SL / TP)', ok: calc ? true : null, detail: calc ? `SL ${f(calc.sl)} จาก ${calc.slBy} · TP ขั้นละ ${f(calc.step)} · เสี่ยงต่อไม้ไม่เกิน 1% ของพอร์ต` : 'รอทิศเทรนด์' });
+  const plan = ready ? calc : null;
+  return { name, core: useMA ? 3 : 2, dir: want, word, items, ready, addOn: false, plan, intact: want ? t.dir === want : null };
 }
