@@ -100,7 +100,7 @@ export const DEFAULT_SETTINGS = {
   drawing: { showToolbar: true, magnet: true, extend: true },
   plan: { showLines: true, showEntry: true, showTP: true, showSL: true, tpStep: 1, slMode: 'auto', slAtr: 1.5, slBuf: 0.2, slMin: 0.5, slMax: 3, srcOB: true, srcSD: true, srcFVG: false, srcSwing: false, tpMode: 'rr', tpAtr: 1.5 },
   // Setup สำเร็จรูป: none | setup1 (เลือกแล้วแอปตั้งค่าให้ + แสดงเช็กลิสต์ 7 ข้อ) · dir: sell | buy | auto
-  setup: { active: 'none', dir: 'sell', backup: null, rev: 0, maFilter: true },
+  setup: { active: 'none', dir: 'sell', backup: null, rev: 0 },
   // ปรับราคาให้ตรงกับโบรกของคุณ (+/- ดอลลาร์) แยกตามสินทรัพย์
   priceOffset: {},
   news: {

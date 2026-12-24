@@ -15,13 +15,13 @@ import { findZones } from '../zones/supplyDemand.js';
 export const SETUPS = [
   { id: 'none', label: 'ไม่ใช้ Setup (ตั้งค่าเอง)' },
   { id: 'setup1', label: 'Setup 1 · Trend Sell (โครงสร้าง + EMA + Supply + Price Action)' },
-  { id: 'setup2', label: 'Setup 2 · Trend Breakout ทองคำ (ทดสอบย้อนหลังแล้ว)' },
+  { id: 'setup2', label: 'Setup 2 · SMA 60 + Smoothed 200 (สัญญาณจากระบบ)' },
   { id: 'setup3', label: 'Setup 3 · M1 Limit ที่ SMA 720 / 1440' },
 ];
 export const SETUP_DIRS = [
   ['sell', 'เฉพาะ SELL (ค่าเริ่มต้น Setup 1)'],
   ['buy', 'เฉพาะ BUY (กลับด้าน)'],
-  ['auto', 'อัตโนมัติ ตามเทรนด์ (ค่าเริ่มต้น Setup 2)'],
+  ['auto', 'อัตโนมัติ ตามเทรนด์'],
 ];
 /** ข้อมูลหลายกรอบเวลาที่ Setup 1 ต้องใช้ */
 export const SETUP1_WANT = { '1m': 200, '5m': 400, '15m': 400, '1h': 500, '4h': 400, '1d': 300 };
@@ -37,23 +37,39 @@ const ema = (a, n) => {
 const NAME = { 1: 'ขาขึ้น', '-1': 'ขาลง', 0: 'ไม่ชัด' };
 
 // ---------- preset: ตั้งค่าแอปตาม Setup ----------
-export const SETUP2_REV = 2; // เพิ่มเลขเมื่อค่าของ Setup 2 เปลี่ยน → ผู้ที่ใช้อยู่จะได้ค่าใหม่อัตโนมัติ
+export const SETUP2_REV = 3; // เพิ่มเลขเมื่อค่าของ Setup 2 เปลี่ยน → ผู้ที่ใช้อยู่จะได้ค่าใหม่อัตโนมัติ
 export function applyPreset(s, id = 'setup1') {
-  const keep = ['ma', 'smc', 'zones', 'plan', 'elliott', 'alligator', 'timeframe'];
-  if (!s.setup.backup) s.setup.backup = JSON.parse(JSON.stringify(Object.fromEntries(keep.map((k) => [k, s[k]]))));
+  const keep = ['ma', 'smc', 'zones', 'plan', 'elliott', 'alligator', 'timeframe', 'macd', 'rsi', 'stoch', 'vwap', 'news'];
+  // สำรองค่าเดิมครั้งแรก (สำรองจากรุ่นก่อนอาจยังไม่มีบางหัวข้อ → เติมให้ครบ)
+  if (!s.setup.backup) s.setup.backup = {};
+  keep.forEach((k) => {
+    if (!(k in s.setup.backup)) s.setup.backup[k] = JSON.parse(JSON.stringify(s[k]));
+  });
   if (id === 'setup2') {
-    // ค่าตามที่ผู้ใช้กำหนด: เปิดเฉพาะ SMA 60 กับ Smoothed 200 · SL อัตโนมัติจาก OB / โซน S/D / Swing · TP ตาม R
-    const line = (i, enabled, type, period, color) => Object.assign(s.ma[i], { enabled, type, period, source: 'close', width: 2, ...(color ? { color } : {}) });
-    line(0, false, 'EMA', 9);
-    line(1, true, 'SMA', 60, '#a78bfa');
-    line(2, false, 'EMA', 50);
-    line(3, false, 'SMA', 100);
-    line(4, true, 'SMMA', 200, '#81c784');
-    for (let i = 5; i < s.ma.length; i++) s.ma[i].enabled = false;
-    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true, slMode: 'auto', srcOB: true, srcSD: true, srcFVG: false, srcSwing: true, slAtr: 1.5, slBuf: 0.2, slMin: 0.5, slMax: 3, tpMode: 'rr', tpStep: 1 });
-    s.elliott.enabled = false;
+    // ค่าตามภาพหน้าตั้งค่าของผู้ใช้ · สัญญาณ BUY/SELL และ SL/TP ใช้การคำนวณปกติของระบบ
+    [
+      [false, 'EMA', 20, '#ef5350'],
+      [false, 'EMA', 50, '#f9fb89'],
+      [false, 'EMA', 200, '#38bdf8'],
+      [false, 'SMA', 720, '#bc39f9'],
+      [true, 'SMA', 60, '#c85fdd'],
+      [true, 'SMMA', 200, '#44d67a'],
+    ].forEach(([enabled, type, period, color], i) => Object.assign(s.ma[i], { enabled, type, period, source: 'close', color, width: 2 }));
     s.alligator.enabled = false;
-    s.timeframe = '1h';
+    Object.assign(s.macd, { enabled: true, fast: 12, slow: 26, signal: 9 });
+    Object.assign(s.macd.lines, { macd: false, signal: false, hist: true });
+    Object.assign(s.macd.levels, { show: true, values: '0', style: 'dashed' });
+    Object.assign(s.rsi, { enabled: false, period: 14, overbought: 70, oversold: 30 });
+    Object.assign(s.rsi.levels, { show: true, values: '70,50,30', style: 'dashed' });
+    Object.assign(s.stoch, { enabled: true, k: 14, kSmooth: 3, d: 3, overbought: 80, oversold: 20 });
+    Object.assign(s.stoch.lines, { k: true, d: false });
+    Object.assign(s.stoch.levels, { show: true, values: '85,80,50,15,10', style: 'dashed' });
+    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true, slMode: 'auto', srcOB: true, srcSD: true, srcFVG: false, srcSwing: false, slAtr: 1.5, slBuf: 0.2, slMin: 0.5, slMax: 3, tpMode: 'rr', tpStep: 1, tpAtr: 1.5 });
+    Object.assign(s.zones, { enabled: true, showTested: true, showBroken: false, strength: 1.6, maxZones: 3 });
+    Object.assign(s.elliott, { enabled: true, showTargets: true, showZigzag: true, depth: 6, lookback: 800 });
+    s.vwap.enabled = false;
+    Object.assign(s.smc, { enabled: true, structure: true, orderBlocks: false, fvg: false, liquidity: true, premiumDiscount: false, swingLength: 5, maxZones: 4 });
+    Object.assign(s.news, { enabled: true, minImpact: 'Medium', currencies: ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CHF', 'AUD', 'CAD', 'NZD'] });
     s.setup.rev = SETUP2_REV;
     return;
   }

@@ -1,3 +1,5 @@
+> หมายเหตุ: กติกา breakout ในเอกสารนี้เลิกใช้แล้ว (v1.16.0) · Setup 2 ปัจจุบันเป็นชุดตั้งค่า + สัญญาณของระบบ
+
 # Setup 2 — ผลทดสอบย้อนหลัง (ทองคำ XAUUSD)
 
 **ข้อมูล:** แท่ง M15 จาก https://github.com/ngoducmanh-nrd/xauusd-15m-analysis (ไฟล์ data/raw/XAU_15m_data.csv) รวมเป็น H1/D1 · ไม่ใช่ข้อมูล Binance
