@@ -39,6 +39,15 @@ const NAME = { 1: 'ขาขึ้น', '-1': 'ขาลง', 0: 'ไม่ช�
 
 // ---------- preset: ตั้งค่าแอปตาม Setup ----------
 export const SETUP2_REV = 3; // เพิ่มเลขเมื่อค่าของ Setup 2 เปลี่ยน → ผู้ที่ใช้อยู่จะได้ค่าใหม่อัตโนมัติ
+export const SETUP1_REV = 2;
+/** การแสดงผลบนกราฟของ Setup 1 (ตามภาพตั้งค่าของผู้ใช้) · ไม่มีผลต่อการตรวจเช็กลิสต์ */
+export function setup1Display(s) {
+  if (s.setup.backup && !('vwap' in s.setup.backup)) s.setup.backup.vwap = { ...s.vwap };
+  Object.assign(s.elliott, { enabled: true, showTargets: true, showZigzag: true, depth: 6, lookback: 800 });
+  s.vwap.enabled = false;
+  Object.assign(s.smc, { enabled: true, structure: true, orderBlocks: false, fvg: false, liquidity: true, premiumDiscount: false, swingLength: 5, maxZones: 4 });
+  s.setup.rev1 = SETUP1_REV;
+}
 export function applyPreset(s, id = 'setup1') {
   const keep = ['ma', 'smc', 'zones', 'plan', 'elliott', 'alligator', 'timeframe', 'macd', 'rsi', 'stoch', 'vwap', 'news'];
   // สำรองค่าเดิมครั้งแรก (สำรองจากรุ่นก่อนอาจยังไม่มีบางหัวข้อ → เติมให้ครบ)
@@ -91,10 +100,9 @@ export function applyPreset(s, id = 'setup1') {
   set(1, 50, '#f472b6', 2);
   set(2, 200, '#f5f5f4', 2);
   for (let i = 3; i < base.length; i++) base[i].enabled = false;
-  Object.assign(s.smc, { enabled: true, structure: true, orderBlocks: true, fvg: true, liquidity: true, premiumDiscount: true });
+  setup1Display(s);
   Object.assign(s.zones, { enabled: true, strength: 1.5, showBroken: false });
   Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true, tpStep: 1 });
-  s.elliott.enabled = false;
   s.alligator.enabled = false;
   if (!['5m', '15m'].includes(s.timeframe)) s.timeframe = '15m'; // เทรดหา retest ที่ M5/M15
 }

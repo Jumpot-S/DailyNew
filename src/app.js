@@ -9,7 +9,7 @@ import { analyzeSMC } from './smc/index.js';
 import { summarizeNews } from './analysis/newsImpact.js';
 import { buildSignal } from './analysis/signal.js';
 import { getMTF } from './data/mtf.js';
-import { SETUP1_WANT, SETUP2_REV, analyzeHTF, applyPreset, evaluateSetup1 } from './setups/setup1.js';
+import { SETUP1_REV, SETUP1_WANT, SETUP2_REV, setup1Display, analyzeHTF, applyPreset, evaluateSetup1 } from './setups/setup1.js';
 import { SETUP3_REV, SETUP3_WANT, evaluateSetup3 } from './setups/setup3.js';
 import { TradeTracker } from './analysis/tradeTracker.js';
 import { ChartManager } from './chart/chartManager.js';
@@ -64,6 +64,10 @@ if (state.settings.setup?.active === 'setup2' && state.settings.setup.rev !== SE
 }
 if (state.settings.setup?.active === 'setup3' && state.settings.setup.rev3 !== SETUP3_REV) {
   applyPreset(state.settings, 'setup3');
+  saveSettings(state.settings);
+}
+if (state.settings.setup?.active === 'setup1' && state.settings.setup.rev1 !== SETUP1_REV) {
+  setup1Display(state.settings);
   saveSettings(state.settings);
 }
 drawLayer.magnet = state.settings.drawing.magnet;
