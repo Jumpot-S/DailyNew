@@ -134,7 +134,7 @@ function renderSetup(r, trade) {
   const icon = (ok) => (ok === true ? '<b class="su-ok">✔</b>' : ok === false ? '<b class="su-no">✘</b>' : '<b class="su-wait">…</b>');
   const rows = r.items
     .map(
-      (i) => `<li class="su-row ${i.ok === true ? 'ok' : i.ok === false ? 'no' : ''}">
+      (i, k) => `${i.group && i.group !== r.items[k - 1]?.group ? `<li class="su-group">${escapeHtml(i.group)}</li>` : ''}<li class="su-row ${i.ok === true ? 'ok' : i.ok === false ? 'no' : ''}">
         <span class="su-no-n">${i.no}</span>${icon(i.ok)}
         <div><div class="su-t">${escapeHtml(i.title)}${i.addon ? ' <em>เติมไม้</em>' : ''}${i.runtrend ? ' <em>ถือต่อ</em>' : ''}</div><div class="su-d">${escapeHtml(i.detail)}</div></div></li>`,
     )
@@ -143,6 +143,7 @@ function renderSetup(r, trade) {
   const done = need.filter((x) => x.ok === true).length;
   let status;
   if (trade && r.ready === false && trade.dir === r.dir) status = r.intact === false ? '⚠ มีไม้เปิดอยู่ แต่โครงสร้างกรอบใหญ่เริ่มเสีย พิจารณาปิดไม้' : 'มีไม้เปิดอยู่ · ถือต่อตามแผน (Run Trend)';
+  else if (r.status) status = r.status;
   else if (r.ready) status = `✅ พร้อมเข้า ${r.word} — ข้อหลักผ่านครบ`;
   else status = `รอจังหวะ ${r.word} · ผ่าน ${done}/${r.core} ข้อหลัก`;
   const add = r.addOn && (trade || r.ready) ? '<div class="su-add">➕ มีสัญญาณเติมไม้ (ข้อ 05/06) ตามทิศเดิม · ตั้ง SL รวมให้เท่าเดิม</div>' : '';

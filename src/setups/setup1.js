@@ -11,12 +11,13 @@ import { analyzeSMC } from '../smc/index.js';
 import { findSwings } from '../smc/swings.js';
 import { atr as atrFn } from '../indicators/oscillators.js';
 import { findZones } from '../zones/supplyDemand.js';
+import { SETUP3_REV } from './setup3.js';
 
 export const SETUPS = [
   { id: 'none', label: 'ไม่ใช้ Setup (ตั้งค่าเอง)' },
   { id: 'setup1', label: 'Setup 1 · Trend Sell (โครงสร้าง + EMA + Supply + Price Action)' },
   { id: 'setup2', label: 'Setup 2 · SMA 60 + Smoothed 200 (สัญญาณจากระบบ)' },
-  { id: 'setup3', label: 'Setup 3 · M1 Limit ที่ SMA 720 / 1440' },
+  { id: 'setup3', label: 'Setup 3 · กำแพง SMA 720/1440 (แท่งยืนยัน + Limit)' },
 ];
 export const SETUP_DIRS = [
   ['sell', 'เฉพาะ SELL (ค่าเริ่มต้น Setup 1)'],
@@ -74,13 +75,14 @@ export function applyPreset(s, id = 'setup1') {
     return;
   }
   if (id === 'setup3') {
-    [[13, '#ef4444', 1], [20, '#fde047', 1], [55, '#38bdf8', 2], [720, '#a855f7', 2], [1440, '#ffffff', 2]].forEach(([period, color, width], i) =>
+    // 13 แดง · 20 ส้ม · 55 ฟ้า · 253 เหลือง · 720 ชมพู · 1440 ขาว
+    [[13, '#ef4444', 1], [20, '#fb923c', 1], [55, '#38bdf8', 2], [253, '#fde047', 1], [720, '#ec4899', 2], [1440, '#ffffff', 2]].forEach(([period, color, width], i) =>
       Object.assign(s.ma[i], { enabled: true, type: 'SMA', period, source: 'close', color, width }));
-    for (let i = 5; i < s.ma.length; i++) s.ma[i].enabled = false;
     Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true });
     s.elliott.enabled = false;
     s.alligator.enabled = false;
-    s.timeframe = '1m';
+    if (!['1m', '5m', '15m'].includes(s.timeframe)) s.timeframe = '1m';
+    s.setup.rev3 = SETUP3_REV;
     return;
   }
   const base = s.ma;

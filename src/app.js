@@ -10,7 +10,7 @@ import { summarizeNews } from './analysis/newsImpact.js';
 import { buildSignal } from './analysis/signal.js';
 import { getMTF } from './data/mtf.js';
 import { SETUP1_WANT, SETUP2_REV, analyzeHTF, applyPreset, evaluateSetup1 } from './setups/setup1.js';
-import { evaluateSetup3 } from './setups/setup3.js';
+import { SETUP3_REV, SETUP3_WANT, evaluateSetup3 } from './setups/setup3.js';
 import { TradeTracker } from './analysis/tradeTracker.js';
 import { ChartManager } from './chart/chartManager.js';
 import { DrawingLayer } from './drawing/layer.js';
@@ -62,6 +62,10 @@ if (state.settings.setup?.active === 'setup2' && state.settings.setup.rev !== SE
   applyPreset(state.settings, 'setup2');
   saveSettings(state.settings);
 }
+if (state.settings.setup?.active === 'setup3' && state.settings.setup.rev3 !== SETUP3_REV) {
+  applyPreset(state.settings, 'setup3');
+  saveSettings(state.settings);
+}
 drawLayer.magnet = state.settings.drawing.magnet;
 drawLayer.extend = state.settings.drawing.extend !== false;
 drawLayer.setSymbol(state.settings.symbol);
@@ -105,7 +109,7 @@ function recomputeSignal() {
     try {
       const d = state.setupData;
       const mine = d.symbol === state.settings.symbol ? d : { htf: {} }; // กันใช้ข้อมูลของสินทรัพย์อื่น
-      const r = setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
+      const r = setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, h1: mine.h1 }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
       state.setupResult = r;
       trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null };
     } catch (e) {
@@ -433,18 +437,19 @@ function applySettings(next) {
 let mtfBusy = false;
 async function refreshSetupData() {
   const setupId = state.settings.setup?.active;
-  if (setupId !== 'setup1' || mtfBusy) return;
+  if ((setupId !== 'setup1' && setupId !== 'setup3') || mtfBusy) return;
   mtfBusy = true;
   const token = state.loadToken;
   const sym = state.settings.symbol;
   try {
-    const raw = await getMTF(sym, SETUP1_WANT);
+    const raw = await getMTF(sym, setupId === 'setup3' ? SETUP3_WANT : SETUP1_WANT);
     if (sym !== state.settings.symbol || token !== state.loadToken) return;
     const off = offsetOf();
     const sh = (a) => (a ? a.map((b) => shiftBar(b, off)) : null);
     const len = state.settings.smc.swingLength;
     state.setupData = {
       symbol: sym,
+      h1: sh(raw['1h']),
       htf: { h1: analyzeHTF(sh(raw['1h']), len), h4: analyzeHTF(sh(raw['4h']), len), d1: analyzeHTF(sh(raw['1d']), len) },
       m1: sh(raw['1m']),
       m5: sh(raw['5m']),
