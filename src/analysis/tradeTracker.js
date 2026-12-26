@@ -37,8 +37,8 @@ export const stopPrice = (t) => (t.reached === 0 ? t.sl : t.reached === 1 ? t.en
 
 /** ผลไม้ที่ปิดแล้ว เป็นจำนวน R (ระยะ SL) */
 const allHit = (t) => !!t.tps && t.reached >= t.tps.length;
-const exitPrice = (t) => (allHit(t) ? t.tps[t.tps.length - 1] : stopPrice(t));
-const resultR = (t) => (t.reached === 0 ? -1 : ((exitPrice(t) - t.entry) * t.dir) / t.risk);
+const exitPrice = (t) => (t.cut != null ? t.cut : allHit(t) ? t.tps[t.tps.length - 1] : stopPrice(t));
+const resultR = (t) => (t.cut != null ? ((t.cut - t.entry) * t.dir) / t.risk : t.reached === 0 ? -1 : ((exitPrice(t) - t.entry) * t.dir) / t.risk);
 
 export class TradeTracker {
   constructor() {
@@ -87,6 +87,12 @@ export class TradeTracker {
     // 1) มีไม้อยู่ → ไล่เช็ก TP / Stop ทุกแท่งตั้งแต่เข้าไม้
     if (s.active) event = this._walk(s, bars);
 
+    // กติกาตัดไม้เมื่อแนวโน้มล้มเหลว (เช่น แท่งปิดสวนฝั่ง EMA100) → ปิดที่ราคาปัจจุบัน
+    if (s.active?.cutEma && signal?.cut?.[s.active.dir] && bars.length > 1 && bars[bars.length - 2].time >= s.active.openT) {
+      s.active.cut = bars[bars.length - 1].close;
+      event = this._close(s, bars[bars.length - 1].time);
+    }
+
     // 2) ปลดล็อกรอบใหม่: สัญญาณต้องกลับเป็นกลาง หรือกลับทิศ
     const vDir = !signal || signal.verdict === 'NEUTRAL' ? 0 : signal.verdict.includes('BUY') ? 1 : -1;
     if (!s.active && !s.armed) {
@@ -109,6 +115,7 @@ export class TradeTracker {
           slBy: p.slBy || '',
           tpBy: p.tpBy || '',
           tps: p.tps?.length ? [...p.tps] : null,
+          cutEma: !!p.cutEma,
           reached: 0,
           best: p.entry,
           openT: last.time,
@@ -179,6 +186,7 @@ export class TradeTracker {
       entry: t.entry,
       exit: exitPrice(t),
       final: allHit(t),
+      cut: t.cut != null,
       reached: t.reached,
       r: resultR(t),
       openT: t.openT,

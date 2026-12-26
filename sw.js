@@ -1,5 +1,5 @@
 // Service Worker: แคชไฟล์แอปเพื่อเปิดได้เร็ว/ออฟไลน์ (ราคาและข่าวยังต้องใช้เน็ต)
-const VERSION = 'v1.19.0';
+const VERSION = 'v1.20.0';
 const SHELL_CACHE = `goldchart-shell-${VERSION}`;
 const RUNTIME_CACHE = `goldchart-runtime-${VERSION}`;
 
@@ -41,6 +41,8 @@ const SHELL = [
   './src/zones/supplyDemand.js',
   './src/setups/setup1.js',
   './src/setups/setup3.js',
+  './src/setups/setup4.js',
+  './src/analysis/fractal.js',
   './src/data/mtf.js',
   './src/chart/zoneOverlay.js',
   './src/ui/toolbar.js',

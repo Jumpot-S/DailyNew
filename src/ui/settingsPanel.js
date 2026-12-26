@@ -54,6 +54,7 @@ export function openSettings(settings, onSave) {
           <p class="hint"><b>Setup 1</b> เมื่อกด "บันทึก" แอปจะตั้งให้: EMA 20/50/200 · SMC เฉพาะ BOS/CHoCH + Liquidity · Elliott Wave · โซน Supply/Demand · กรอบเวลา M15 (หรือ M5) แล้วแสดงเช็กลิสต์ 7 ข้อในหน้า "สัญญาณ": ① โครงสร้าง H1/H4/D1 ② EMA ③ รอราคากลับเข้าโซน Supply ④ Price Action M1 ⑤ Breakout &amp; Retest ⑥ S/R Flip (ตรวจ M5 และ M15 พร้อมกัน ผ่านเมื่อกรอบใดกรอบหนึ่งเจอ) ⑦ Run Trend · เปิดไม้เมื่อข้อ ①–④ ผ่านครบ (SL หลังโซน, TP ขั้นบันได) · ข้อ ⑤⑥ = สัญญาณเติมไม้ · เลือก "ไม่ใช้ Setup" เพื่อคืนค่าที่ตั้งไว้เดิม</p>
           <p class="hint"><b>Setup 2</b>: ตั้งค่าเส้นและอินดิเคเตอร์ให้ · สัญญาณ BUY/SELL และ SL/TP ใช้การคำนวณของระบบ (ใช้ได้ทุกกรอบเวลา)</p>
           <p class="hint"><b>Setup 3</b> (1m – 1H): ① เช็กเทรนด์ SMA 253 บน H1 (เหนือ = ย่อ Buy · ต่ำกว่า = ยกตัว Sell) ② ไล่หา TF ที่ใกล้เส้น 1440 (ขาว) / 720 (ม่วง) ที่สุด ③ วางออเดอร์รอที่เส้น SL พ้น High/Low ของ TF นั้น · ตามเทรนด์ TP ไกล สวนเทรนด์เก็บสั้น</p>
+          <p class="hint"><b>Setup 4</b> (1m): EMA 20 เขียว · 50 เหลือง · 100 แดง เรียงตัวไม่พันกัน → ย่อ/ดีดมาที่ 20/50 → Williams Fractal ยืนยัน → เข้าตามเทรนด์ · SL พ้น EMA100 · TP 1.5 เท่า · ปิดสวน EMA100 ตัดทันที</p>
         </div>
 
         <div class="fieldset">
@@ -213,6 +214,10 @@ export function openSettings(settings, onSave) {
         </div>
 
         <div class="fieldset">
+          <h3>Williams Fractal ${sw('fractal.enabled', '', s.fractal.enabled)}</h3>
+          <p class="hint">ลูกศรเขียว = Fractal ขาขึ้น (ก้น) · แดง = ขาลง (ยอด) · Period 2 ยืนยันหลังแท่งปิด 2 แท่ง</p>
+        </div>
+        <div class="fieldset">
           <h3>VWAP รายวัน ${sw('vwap.enabled', '', s.vwap.enabled)}</h3>
           <div class="grid-fields">
             <label class="field">สี<input type="color" data-path="vwap.color" value="${s.vwap.color}"/></label>
@@ -276,7 +281,7 @@ export function openSettings(settings, onSave) {
       if (prevSetup !== 'none') restorePreset(s); // คืนค่าเดิมก่อนสลับ Setup
       if (next !== 'none') {
         applyPreset(s, next);
-        if (dirUntouched) s.setup.dir = next === 'setup2' || next === 'setup3' ? 'auto' : 'sell';
+        if (dirUntouched) s.setup.dir = ['setup2', 'setup3', 'setup4'].includes(next) ? 'auto' : 'sell';
       }
     }
     dlg.close();

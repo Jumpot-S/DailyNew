@@ -9,6 +9,7 @@ import { ZoneOverlay } from './zoneOverlay.js';
 import { fmtPrice } from '../core/format.js';
 import { MA_TYPES, PRICE_SOURCES } from '../core/config.js';
 import { stopPrice, tpPrice } from '../analysis/tradeTracker.js';
+import { fractalMarkers } from '../analysis/fractal.js';
 
 export const maLabel = (m) =>
   `${MA_TYPES.find((t) => t.id === m.type)?.short || m.type}${m.period}${m.source && m.source !== 'close' ? `(${PRICE_SOURCES.find((p) => p.id === m.source)?.short || m.source})` : ''}`;
@@ -334,6 +335,7 @@ export class ChartManager {
     this.stochD.setData(bars.map((_, i) => pt(bars, ind.stoch.d, i)));
 
     this.vwapSeries.setData(bars.map((_, i) => pt(bars, ind.vwap, i)));
+    this.candles.setMarkers(settings.fractal?.enabled ? fractalMarkers(bars) : []);
     this.vp.set(bars, settings.volumeProfile);
     this.countdown.set(bars, settings.timeframe, settings.countdown);
     this.elliott.set(bars, settings.elliott, true);

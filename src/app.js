@@ -11,6 +11,7 @@ import { buildSignal } from './analysis/signal.js';
 import { getMTF } from './data/mtf.js';
 import { SETUP1_REV, SETUP1_WANT, SETUP2_REV, setup1Display, analyzeHTF, applyPreset, evaluateSetup1 } from './setups/setup1.js';
 import { SETUP3_REV, SETUP3_WANT, evaluateSetup3 } from './setups/setup3.js';
+import { evaluateSetup4 } from './setups/setup4.js';
 import { TradeTracker } from './analysis/tradeTracker.js';
 import { ChartManager } from './chart/chartManager.js';
 import { DrawingLayer } from './drawing/layer.js';
@@ -109,13 +110,13 @@ function recomputeSignal() {
   state.setupResult = null;
   const setupId = state.settings.setup?.active;
   // Setup 2 เป็นชุดตั้งค่าอย่างเดียว: สัญญาณและแผนไม้ใช้ของระบบ
-  if (['setup1', 'setup3'].includes(setupId) && state.ind && state.bars.length) {
+  if (['setup1', 'setup3', 'setup4'].includes(setupId) && state.ind && state.bars.length) {
     try {
       const d = state.setupData;
       const mine = d.symbol === state.settings.symbol ? d : { htf: {} }; // กันใช้ข้อมูลของสินทรัพย์อื่น
-      const r = setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, tfs: mine.tfs }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
+      const r = setupId === 'setup4' ? evaluateSetup4({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir }) : setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, tfs: mine.tfs }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
       state.setupResult = r;
-      trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null };
+      trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null, cut: r.cut };
     } catch (e) {
       console.error('[setup]', e);
     }

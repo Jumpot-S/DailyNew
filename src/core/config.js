@@ -84,6 +84,7 @@ export const DEFAULT_SETTINGS = {
   volumeProfile: { enabled: true, rows: 48, widthPct: 28, hvnPct: 70, showPOC: true, showVA: true },
   // VWAP รายวัน (รีเซ็ตทุก 00:00 UTC) — ใช้กับ TF ต่ำกว่า 1D
   vwap: { enabled: false, color: '#2563eb', width: 2 },
+  fractal: { enabled: false },
   smc: {
     enabled: true,
     swingLength: 5,

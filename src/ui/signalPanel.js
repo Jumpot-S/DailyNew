@@ -113,7 +113,7 @@ function renderTrade({ trade, history, price, d, settings, verdict }) {
 }
 
 const resultText = (h) =>
-  h.final ? `🎯 ถึง TP${h.reached} (เป้าสุดท้าย)` : h.reached === 0 ? '❌ โดน SL' : h.reached === 1 ? '🛡 ถึง TP1 → โดน Stop (กันทุน +10%)' : `✅ ถึง TP${h.reached} → โดน Stop ที่ TP${h.reached - 1}`;
+  h.cut ? '✂ ปิดสวน EMA100 → ตัดไม้' : h.final ? `🎯 ถึง TP${h.reached} (เป้าสุดท้าย)` : h.reached === 0 ? '❌ โดน SL' : h.reached === 1 ? '🛡 ถึง TP1 → โดน Stop (กันทุน +10%)' : `✅ ถึง TP${h.reached} → โดน Stop ที่ TP${h.reached - 1}`;
 
 function renderHistory(history, d) {
   if (!history.length) return '';

@@ -18,6 +18,7 @@ export const SETUPS = [
   { id: 'setup1', label: 'Setup 1 · Trend Sell (โครงสร้าง + EMA + Supply + Price Action)' },
   { id: 'setup2', label: 'Setup 2 · SMA 60 + Smoothed 200 (สัญญาณจากระบบ)' },
   { id: 'setup3', label: 'Setup 3 · เส้นพระเจ้า SMA 1440 / 720 / 253' },
+  { id: 'setup4', label: 'Setup 4 · Scalping EMA 20/50/100 + Williams Fractal (1m)' },
 ];
 export const SETUP_DIRS = [
   ['sell', 'เฉพาะ SELL (ค่าเริ่มต้น Setup 1)'],
@@ -49,7 +50,7 @@ export function setup1Display(s) {
   s.setup.rev1 = SETUP1_REV;
 }
 export function applyPreset(s, id = 'setup1') {
-  const keep = ['ma', 'smc', 'zones', 'plan', 'elliott', 'alligator', 'timeframe', 'macd', 'rsi', 'stoch', 'vwap', 'news'];
+  const keep = ['ma', 'smc', 'zones', 'plan', 'elliott', 'alligator', 'timeframe', 'macd', 'rsi', 'stoch', 'vwap', 'news', 'fractal'];
   // สำรองค่าเดิมครั้งแรก (สำรองจากรุ่นก่อนอาจยังไม่มีบางหัวข้อ → เติมให้ครบ)
   if (!s.setup.backup) s.setup.backup = {};
   keep.forEach((k) => {
@@ -81,6 +82,16 @@ export function applyPreset(s, id = 'setup1') {
     Object.assign(s.smc, { enabled: true, structure: true, orderBlocks: false, fvg: false, liquidity: true, premiumDiscount: false, swingLength: 5, maxZones: 4 });
     Object.assign(s.news, { enabled: true, minImpact: 'Medium', currencies: ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CHF', 'AUD', 'CAD', 'NZD'] });
     s.setup.rev = SETUP2_REV;
+    return;
+  }
+  // Fractal ใช้เฉพาะ Setup 4
+  s.fractal.enabled = id === 'setup4';
+  if (id === 'setup4') {
+    [[20, '#22c55e'], [50, '#fde047'], [100, '#ef4444']].forEach(([period, color], i) => Object.assign(s.ma[i], { enabled: true, type: 'EMA', period, source: 'close', color, width: 2 }));
+    for (let i = 3; i < s.ma.length; i++) s.ma[i].enabled = false;
+    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true });
+    for (const k of ['smc', 'zones', 'elliott', 'alligator', 'vwap']) s[k].enabled = false;
+    s.timeframe = '1m';
     return;
   }
   if (id === 'setup3') {
