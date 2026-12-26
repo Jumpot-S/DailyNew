@@ -53,7 +53,7 @@ export function openSettings(settings, onSave) {
           <label class="field">ทิศทางที่เทรด<select class="input" data-path="setup.dir">${SETUP_DIRS.map(([v, l]) => `<option value="${v}" ${v === s.setup.dir ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           <p class="hint"><b>Setup 1</b> เมื่อกด "บันทึก" แอปจะตั้งให้: EMA 20/50/200 · SMC เฉพาะ BOS/CHoCH + Liquidity · Elliott Wave · โซน Supply/Demand · กรอบเวลา M15 (หรือ M5) แล้วแสดงเช็กลิสต์ 7 ข้อในหน้า "สัญญาณ": ① โครงสร้าง H1/H4/D1 ② EMA ③ รอราคากลับเข้าโซน Supply ④ Price Action M1 ⑤ Breakout &amp; Retest ⑥ S/R Flip (ตรวจ M5 และ M15 พร้อมกัน ผ่านเมื่อกรอบใดกรอบหนึ่งเจอ) ⑦ Run Trend · เปิดไม้เมื่อข้อ ①–④ ผ่านครบ (SL หลังโซน, TP ขั้นบันได) · ข้อ ⑤⑥ = สัญญาณเติมไม้ · เลือก "ไม่ใช้ Setup" เพื่อคืนค่าที่ตั้งไว้เดิม</p>
           <p class="hint"><b>Setup 2</b>: ตั้งค่าเส้นและอินดิเคเตอร์ให้ · สัญญาณ BUY/SELL และ SL/TP ใช้การคำนวณของระบบ (ใช้ได้ทุกกรอบเวลา)</p>
-          <p class="hint"><b>Setup 3</b> (M1/M5/M15): เส้น SMA 13 แดง · 55 ฟ้า · 253 เหลือง · 720 ชมพู · 1440 ขาว · ราคาเหนือ 720+1440 หา BUY / ใต้หา SELL · <b>แบบ A</b> ย่อใกล้ SMA55 + แท่งยืนยัน · <b>แบบ B</b> Limit ที่กำแพง (ครั้งแรกเท่านั้น) TP ใต้เส้น 13 → 253 → 55 · <b>ไม่เข้า</b>เมื่อเส้นพันกันหรือราคาแกว่งที่เส้น · ตั้ง SL ทุกครั้ง</p>
+          <p class="hint"><b>Setup 3</b> (1m – 1H): ① เช็กเทรนด์ SMA 253 บน H1 (เหนือ = ย่อ Buy · ต่ำกว่า = ยกตัว Sell) ② ไล่หา TF ที่ใกล้เส้น 1440 (ขาว) / 720 (ม่วง) ที่สุด ③ วางออเดอร์รอที่เส้น SL พ้น High/Low ของ TF นั้น · ตามเทรนด์ TP ไกล สวนเทรนด์เก็บสั้น</p>
         </div>
 
         <div class="fieldset">

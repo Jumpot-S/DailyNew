@@ -1227,6 +1227,10 @@ input[type='color'] {
 .su-head span{color:var(--muted,#9fb0c5)}
 .su-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .su-group{font-size:.82em;font-weight:700;color:var(--muted,#9fb0c5);border-top:1px solid rgba(148,163,184,.25);padding-top:6px;margin-top:2px}
+.su-tfs{display:grid;gap:4px;margin-top:5px}
+.su-tfs button{display:grid;grid-template-columns:40px 1fr;gap:6px;text-align:left;background:transparent;border:1px solid rgba(148,163,184,.25);border-radius:8px;padding:5px 8px;color:inherit;font:inherit;cursor:pointer}
+.su-tfs button.cur{border-style:dashed;border-color:rgba(148,163,184,.7)}
+.su-tfs button.best{border-style:solid;border-color:#e9b949;background:rgba(233,185,73,.12)}
 .su-group:first-child{border-top:0;padding-top:0;margin-top:0}
 .su-row{display:grid;grid-template-columns:22px 18px 1fr;gap:6px;align-items:start;font-size:.88em}
 .su-no-n{color:var(--gold,#e8b84a);font-weight:700}

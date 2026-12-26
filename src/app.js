@@ -113,7 +113,7 @@ function recomputeSignal() {
     try {
       const d = state.setupData;
       const mine = d.symbol === state.settings.symbol ? d : { htf: {} }; // กันใช้ข้อมูลของสินทรัพย์อื่น
-      const r = setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, h1: mine.h1 }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
+      const r = setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, tfs: mine.tfs }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
       state.setupResult = r;
       trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null };
     } catch (e) {
@@ -453,7 +453,7 @@ async function refreshSetupData() {
     const len = state.settings.smc.swingLength;
     state.setupData = {
       symbol: sym,
-      h1: sh(raw['1h']),
+      tfs: Object.fromEntries(Object.entries(raw).map(([k, a]) => [k, sh(a)])),
       htf: { h1: analyzeHTF(sh(raw['1h']), len), h4: analyzeHTF(sh(raw['4h']), len), d1: analyzeHTF(sh(raw['1d']), len) },
       m1: sh(raw['1m']),
       m5: sh(raw['5m']),

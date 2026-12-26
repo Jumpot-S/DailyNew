@@ -47,6 +47,8 @@ export function renderSignal(el, { signal, settings, news, smc, trade, setup, hi
     <ul class="parts">${parts}</ul>
     <p class="disclaimer" data-x>สัญญาณคำนวณอัตโนมัติจาก indicator และข่าว ใช้ประกอบการตัดสินใจเท่านั้น ไม่ใช่คำแนะนำการลงทุน ควรบริหารความเสี่ยงทุกครั้ง</p>`;
   el.querySelector('#togglePlan')?.addEventListener('change', (e) => onTogglePlan?.(e.target.checked));
+  // ปุ่มสลับกรอบเวลาในการ์ด Setup → กดปุ่มเดียวกับแถบด้านบน
+  el.querySelectorAll('[data-gotf]').forEach((x) => x.addEventListener('click', () => document.querySelector(`#tfGroup [data-tf="${x.dataset.gotf}"]`)?.click()));
   el.querySelector('.trade-hist')?.addEventListener('toggle', (e) => (histOpen = e.currentTarget.open));
   el.querySelector('#resetTrade')?.addEventListener('click', () => {
     if (confirm('ยกเลิกไม้นี้ แล้วรอสัญญาณ Buy/Sell รอบใหม่?')) onResetTrade?.();
@@ -136,7 +138,7 @@ function renderSetup(r, trade) {
     .map(
       (i, k) => `${i.group && i.group !== r.items[k - 1]?.group ? `<li class="su-group">${escapeHtml(i.group)}</li>` : ''}<li class="su-row ${i.ok === true ? 'ok' : i.ok === false ? 'no' : ''}">
         <span class="su-no-n">${i.no}</span>${icon(i.ok)}
-        <div><div class="su-t">${escapeHtml(i.title)}${i.addon ? ' <em>เติมไม้</em>' : ''}${i.runtrend ? ' <em>ถือต่อ</em>' : ''}</div><div class="su-d">${escapeHtml(i.detail)}</div></div></li>`,
+        <div><div class="su-t">${escapeHtml(i.title)}${i.addon ? ' <em>เติมไม้</em>' : ''}${i.runtrend ? ' <em>ถือต่อ</em>' : ''}</div><div class="su-d">${escapeHtml(i.detail)}</div>${i.tfs ? `<div class="su-tfs">${i.tfs.map((t) => `<button type="button" data-gotf="${t.tf}" class="${t.best ? 'best' : ''} ${t.cur ? 'cur' : ''}"><b>${t.label}</b><span>${escapeHtml(t.txt)}</span></button>`).join('')}</div>` : ''}</div></li>`,
     )
     .join('');
   const need = r.items.slice(0, r.core);
