@@ -19,6 +19,7 @@ export const SETUPS = [
   { id: 'setup2', label: 'Setup 2 · SMA 60 + Smoothed 200 (สัญญาณจากระบบ)' },
   { id: 'setup3', label: 'Setup 3 · เส้นพระเจ้า SMA 1440 / 720 / 253' },
   { id: 'setup4', label: 'Setup 4 · Scalping EMA 20/50/100 + Williams Fractal (1m)' },
+  { id: 'setup5', label: 'Setup 5 · ตามเทรนด์วัน + เบรก H1 (Claude เลือก)' },
 ];
 export const SETUP_DIRS = [
   ['sell', 'เฉพาะ SELL (ค่าเริ่มต้น Setup 1)'],
@@ -92,6 +93,18 @@ export function applyPreset(s, id = 'setup1') {
     Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true });
     for (const k of ['smc', 'zones', 'elliott', 'alligator', 'vwap']) s[k].enabled = false;
     s.timeframe = '1m';
+    return;
+  }
+  if (id === 'setup5') {
+    // ค่าเดียวกับที่ใช้ทดสอบ (docs/setup5-backtest.md)
+    [[60, 'SMA', '#a78bfa'], [200, 'SMMA', '#81c784']].forEach(([period, type, color], i) => Object.assign(s.ma[i], { enabled: true, type, period, source: 'close', color, width: 2 }));
+    for (let i = 2; i < s.ma.length; i++) s.ma[i].enabled = false;
+    Object.assign(s.plan, { showLines: true, showEntry: true, showTP: true, showSL: true, slMode: 'auto', srcOB: true, srcSD: true, srcFVG: false, srcSwing: true, slAtr: 1.5, slBuf: 0.2, slMin: 0.5, slMax: 3, tpMode: 'rr', tpStep: 1 });
+    s.smc.swingLength = 5;
+    s.zones.strength = 1.6;
+    s.elliott.enabled = false;
+    s.alligator.enabled = false;
+    s.timeframe = '1h';
     return;
   }
   if (id === 'setup3') {

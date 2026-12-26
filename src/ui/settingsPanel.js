@@ -55,6 +55,7 @@ export function openSettings(settings, onSave) {
           <p class="hint"><b>Setup 2</b>: ตั้งค่าเส้นและอินดิเคเตอร์ให้ · สัญญาณ BUY/SELL และ SL/TP ใช้การคำนวณของระบบ (ใช้ได้ทุกกรอบเวลา)</p>
           <p class="hint"><b>Setup 3</b> (1m – 1H): ① เช็กเทรนด์ SMA 253 บน H1 (เหนือ = ย่อ Buy · ต่ำกว่า = ยกตัว Sell) ② ไล่หา TF ที่ใกล้เส้น 1440 (ขาว) / 720 (ม่วง) ที่สุด ③ วางออเดอร์รอที่เส้น SL พ้น High/Low ของ TF นั้น · ตามเทรนด์ TP ไกล สวนเทรนด์เก็บสั้น</p>
           <p class="hint"><b>Setup 4</b> (1m): EMA 20 เขียว · 50 เหลือง · 100 แดง เรียงตัวไม่พันกัน → ย่อ/ดีดมาที่ 20/50 → Williams Fractal ยืนยัน → เข้าตามเทรนด์ · SL / TP ใช้การคำนวณของระบบ (หัวข้อวิธีคำนวณ SL/TP)</p>
+          <p class="hint"><b>Setup 5</b> (Claude เลือก): เทรนด์รายวันชัด (ปิด &gt; EMA50 &gt; EMA200 หรือกลับด้าน) → H1 ปิดเบรกกรอบ 5 วัน → SMA60/Smoothed200 ตรงทิศ · SL จากโครงสร้าง TP ขั้นบันได · สัญญาณเกิดไม่บ่อย และไม่รับประกันกำไร</p>
         </div>
 
         <div class="fieldset">
@@ -281,7 +282,7 @@ export function openSettings(settings, onSave) {
       if (prevSetup !== 'none') restorePreset(s); // คืนค่าเดิมก่อนสลับ Setup
       if (next !== 'none') {
         applyPreset(s, next);
-        if (dirUntouched) s.setup.dir = ['setup2', 'setup3', 'setup4'].includes(next) ? 'auto' : 'sell';
+        if (dirUntouched) s.setup.dir = ['setup2', 'setup3', 'setup4', 'setup5'].includes(next) ? 'auto' : 'sell';
       }
     }
     dlg.close();
