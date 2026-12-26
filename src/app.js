@@ -114,9 +114,9 @@ function recomputeSignal() {
     try {
       const d = state.setupData;
       const mine = d.symbol === state.settings.symbol ? d : { htf: {} }; // กันใช้ข้อมูลของสินทรัพย์อื่น
-      const r = setupId === 'setup4' ? evaluateSetup4({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir }) : setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, tfs: mine.tfs }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
+      const r = setupId === 'setup4' ? evaluateSetup4({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, smc: state.smc, settings: state.settings }) : setupId === 'setup3' ? evaluateSetup3({ bars: state.bars, tf: state.settings.timeframe, want: state.settings.setup.dir, tfs: mine.tfs }) : evaluateSetup1({ bars: state.bars, ind: state.ind, smc: state.smc, settings: state.settings, tf: state.settings.timeframe, htf: mine.htf, m1: mine.m1, m5: mine.m5, m15: mine.m15 });
       state.setupResult = r;
-      trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null, cut: r.cut };
+      trackSig = { ...state.signal, verdict: r.ready ? (r.dir > 0 ? 'BUY' : 'SELL') : 'NEUTRAL', plan: r.ready ? r.plan : null };
     } catch (e) {
       console.error('[setup]', e);
     }
